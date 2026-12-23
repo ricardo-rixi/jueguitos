@@ -108,7 +108,7 @@ export class Estadio {
     k.clip('kick', { fade: .06, vel: 1.15 }); const T0 = 7 / 24 / 1.15; await this.espera(T0); avisa.patada?.(); this.sac = .12;
     // el tiro
     const fin = META[zt].clone().add(V(rnd(-.12, .12), rnd(-.08, .08), 0)); if (!gol) { fin.x *= .84; fin.z = zp === 4 ? .95 : 1.12; } const ini = PENAL.clone(), dur = .62, ctl = ini.clone().lerp(fin, .5).add(V((fin.x ? Math.sign(fin.x) : rnd(-1, 1)) * .8, fin.y > 1.5 ? .9 : .25, 0));
-    this.lance(zp, gol ? null : fin, dur); this.camara([2.7 + fin.x * .1, 2.2, 7.3], [fin.x * .42, 1.75, 0], .7, 45);
+    this.lance(zp, gol ? null : fin, dur); fin.x < 0 ? this.camara([2.9, 2.2, 6.0], [fin.x * .3, 1.75, 0], .5, 52) : this.camara([2.7 + fin.x * .1, 2.2, 7.0], [fin.x * .42, 1.75, 0], .6, 46);
     const eje = V(-1, rnd(-.6, .6), 0).normalize(); await this.tarea(dur, (u) => { if (lento) this.vel = u > .3 && u < 1 ? .3 : 1; const e = u * (1.18 - .18 * u), w = 1 - e; b.position.set(0, 0, 0).addScaledVector(ini, w * w).addScaledVector(ctl, 2 * w * e).addScaledVector(fin, e * e); b.rotateOnWorldAxis(eje, .32); this.rastro(); });
     this.vel = 1; avisa.contacto?.(gol); this.fis = true;
     if (gol) { this.bv.set(fin.x * .5, fin.y > 1.5 ? 1 : .8, -15); this.enRed = false; this.sac = .22; } else { const c = zp % 3 === 1; this.bv.set(c ? rnd(-1.4, 1.4) : Math.sign(fin.x) * rnd(2.5, 4), rnd(2.4, 4), rnd(4.5, 6.5)); this.sac = .2; }
