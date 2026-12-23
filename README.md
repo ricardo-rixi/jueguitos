@@ -11,8 +11,8 @@ Minijuegos para la tele. La computadora muestra el juego y cada celular es un co
 ## Minijuegos
 
 - **Penales** (listo): uno contra uno, el que gana se queda, o torneo de 3 a 8 jugadores.
-- **Garra de peluches** (pendiente): saca los peluches de tu color. Si no lo agarras bien, se cae. Gana el primero con 3 victorias.
-- **Encuentra el personaje** (pendiente): la tele da una pista y un tiempo. El primero que toque un personaje correcto gana la ronda. Gana el primero con 5.
+- **Garra de peluches** (listo): de 1 a 8 a la vez. Saca los peluches con el borde de tu color. Si no lo agarras bien, se cae. Gana el primero con 3.
+- **Encuentra el personaje** (listo): de 1 a 8 a la vez. La pantalla da una pista y el primero que toque un animal correcto gana la ronda. Gana el primero con 5.
 
 ## Para modificarlo
 

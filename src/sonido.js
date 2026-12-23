@@ -6,12 +6,12 @@ export class Sonido {
     const n = () => { const g = this.c.createGain(); g.connect(this.c.destination); return g; }; this.gm = n(); this.ge = n(); this.vol(this.vm, this.ve);
     this.pub = this.c.createGain(); this.pub.gain.value = 0; this.pub.connect(this.ge);
     const carga = async (k) => { try { this.b[k] = await this.c.decodeAudioData(await (await fetch(`s/${k}.mp3`)).arrayBuffer()); } catch {} };
-    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true);
+    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true); await carga('garra'); await carga('pista'); this.musica(this.pide, true);
   }
-  vol(m, e) { this.vm = m; this.ve = e; if (this.c) { const t = this.c.currentTime; this.gm.gain.setTargetAtTime(m * m * .8, t, .05); this.ge.gain.setTargetAtTime(e * e * 1.2, t, .05); } }
+  vol(m, e) { this.vm = m; this.ve = e; if (this.c) { const t = this.c.currentTime; this.gm.gain.setTargetAtTime(m * 1.05, t, .05); this.ge.gain.setTargetAtTime(e * e * 1.2, t, .05); } }
   musica(k) {
     this.pide = k; if (!this.c || !this.b[k] || this.act?.k === k) return; const t = this.c.currentTime; if (this.act) { const a = this.act; a.g.gain.setTargetAtTime(0, t, .35); a.s.stop(t + 2); }
-    const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.b[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(k === 'partido' ? .55 : .8, t, .5); s.connect(g).connect(this.gm); s.start(); this.act = { k, s, g };
+    const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.b[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(k === 'partido' ? .7 : .8, t, .5); s.connect(g).connect(this.gm); s.start(); this.act = { k, s, g };
   }
   gente(v) { if (this.c) this.pub.gain.setTargetAtTime(v, this.c.currentTime, .4); }
   toca(k, v = 1) { if (!this.c || !this.b[k]) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.b[k]; g.gain.value = v; s.connect(g).connect(this.ge); s.start(); }

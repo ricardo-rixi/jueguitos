@@ -6,19 +6,21 @@ import { cargarElenco } from './elenco.js';
 import { Estadio } from './estadio.js';
 import { Sonido } from './sonido.js';
 import { CFG0, valida, panelCfg, lee } from './ajustes.js';
+import { ANIMALES, mazo, ronda } from './animales.js';
+import { Garra, COLORES } from './garra.js';
 import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
 const MAX = 8, AUS = 8000, WO = 25000, BOT = 'bot', ahora = () => Date.now();
 const lento = +(new URLSearchParams(location.search).get('ritmo') || 1);
 const guarda = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, trae = (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
-const S = { cod: '', f: 'sala', jug: {}, orden: [], cfg: { ...CFG0 }, modo: 'penales', m: null, T: null, cola: [], listos: {}, sel: {}, tn: '', lim: 0, ack: {}, u: null, g: null, pron: {}, run: 0, orden2: null, instr: false, camp: null };
-let E = null, son = new Sonido(), red = null, abierto = false, empezado = false, panel = false, pedido = null, vence = 0, ultimo = 0, enlace = '';
+const S = { cod: '', f: 'sala', jug: {}, orden: [], cfg: { ...CFG0 }, modo: 'penales', m: null, T: null, cola: [], listos: {}, sel: {}, tn: '', lim: 0, ack: {}, u: null, g: null, pron: {}, run: 0, orden2: null, instr: false, camp: null, F: null };
+let M = null, E = null, son = new Sonido(), red = null, abierto = false, empezado = false, panel = false, pedido = null, vence = 0, ultimo = 0, enlace = '';
 const J = (id) => S.jug[id], vivos = () => S.orden.filter((i) => J(i) && !J(i).fuera), on = (j) => j.bot || ahora() - j.visto < AUS, anfitrion = () => vivos().find((i) => on(J(i))) || vivos()[0];
 const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), otro = (l) => (l === 'a' ? 'b' : 'a');
 
 /* ---------- red ---------- */
 function estado() {
-  const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(m && J(m.a)?.bot ? [m.a] : [], m && J(m.b)?.bot ? [m.b] : []).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
-    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron) };
+  const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(m && J(m.a)?.bot ? [m.a] : [], m && J(m.b)?.bot ? [m.b] : [], S.F?.js.includes(BOT) ? [BOT] : []).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
+    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F) };
 }
 let tEnv = 0; const avisa = () => { if (!tEnv) tEnv = setTimeout(() => { tEnv = 0; ultimo = ahora(); red?.enviar(estado()); }, 100); };
 function cambio() { avisa(); dibuja(); persiste(); }
@@ -29,6 +31,7 @@ function recibe(d) {
   if (d.t === 'h') return hola(d);
   const j = J(d.id); if (!j || j.fuera) return; j.visto = ahora();
   if (d.t === 'r') return reaccion(j, d.e);
+  if (d.t === 'x') { if (S.f === 'garra' && M && S.F.js.includes(d.id) && d.x >= 0 && d.x <= 1) M.mueve(S.F.js.indexOf(d.id), +d.x); return; }
   if (d.t === 'a') { if (!(d.n > (S.ack[d.id] || 0))) { avisa(); return; } S.ack[d.id] = d.n; accion(j, d.k, d.v); avisa(); }
 }
 function hola(d) {
@@ -40,16 +43,20 @@ function hola(d) {
     S.orden = S.orden.filter((i) => i !== d.id).concat(d.id); if (S.f !== 'sala' && S.modo === 'penales') S.cola.push(d.id); son.entra(); if (S.f === 'sala') E && (E.humor = .7); return cambio();
   }
   const antes = on(j); j.visto = ahora(); let c = !antes; if ((S.ack[d.id] || 0) > (d.n0 || 0) + 1000) S.ack[d.id] = d.n0;
-  const jugando = S.f !== 'sala' && (lado(d.id) || S.T); if (!jugando && (j.n !== n || j.p !== p || (quiere && quiere !== j.c && !usados.has(quiere)))) { j.n = n; j.p = p; if (quiere && !usados.has(quiere)) j.c = quiere; c = true; }
+  const jugando = S.f !== 'sala' && (lado(d.id) || S.T || S.F); if (!jugando && (j.n !== n || j.p !== p || (quiere && quiere !== j.c && !usados.has(quiere)))) { j.n = n; j.p = p; if (quiere && !usados.has(quiere)) j.c = quiere; c = true; }
   if (c) cambio();
 }
 function accion(j, k, v) {
   const jefe = j.id === anfitrion(), l = lado(j.id);
   if (k === 'zona' && S.f === 'turno' && l && v?.tn === S.tn && !S.sel[l] && v.z >= 0 && v.z < 6) { S.sel[l] = { z: v.z | 0 }; son.listo(); cambio(); }
   else if (k === 'listo' && S.f === 'versus' && l) { S.listos[l] = 1; son.listo(); cambio(); }
+  else if (k === 'listo' && S.f === 'intro' && S.F.js.includes(j.id)) { S.listos[j.id] = 1; son.listo(); cambio(); }
+  else if (k === 'baja' && S.f === 'garra' && M && S.F.js.includes(j.id)) { const i = S.F.js.indexOf(j.id); if (v?.x >= 0 && v.x <= 1) M.mueve(i, +v.x); if (M.baja(i)) son.boton(); avisa(); }
+  else if (k === 'toca' && S.f === 'pista' && v?.n === S.F.n && S.F.et === 'juega' && S.F.si.includes(v.a) && S.F.js.includes(j.id)) { S.F.tq[j.id] ??= { a: v.a, ms: Math.max(150, Math.min(60000, +v.ms || 60000)) }; }
+  else if (k === 'mal' && S.f === 'pista' && v?.n === S.F.n) { S.F.mal[j.id] = (S.F.mal[j.id] || 0) + 1; son.tono([[190, .16, 0, 120]], 'square', .08); cambio(); }
   else if (k === 'pron' && S.f === 'turno' && !l && v?.tn === S.tn) { S.pron[j.id] = v.g ? 1 : 0; cambio(); }
   else if (k === 'salir') saca(j.id);
-  else if (k === 'fin' && ['rev', 'sig', 'menu'].includes(v) && (jefe || l) && (S.f === 'fin' || S.f === 'campeon')) pedido = v;
+  else if (k === 'fin' && ['rev', 'sig', 'menu'].includes(v) && (jefe || l) && (S.f === 'fin' || S.f === 'campeon' || S.f === 'podio')) pedido = v;
   else if (jefe && k === 'seguir' && S.f === 'llave') pedido = 'seguir';
   else if (jefe && k === 'jugar') jugar(v);
   else if (jefe && k === 'menu') alMenu();
@@ -67,10 +74,10 @@ const pausa = (ms, r) => espera(() => false, ms, r);
 function espera(cond, ms, r) { const fin = ahora() + ms * lento; return new Promise((ok, no) => { const t = setInterval(() => { if (S.run !== r) { clearInterval(t); no(new Corte()); } else if (cond()) { clearInterval(t); ok(true); } else if (ahora() >= fin) { clearInterval(t); ok(false); } }, 40); }); }
 const sigue = (r) => { if (S.run !== r) throw new Corte(); };
 function alMenu() { S.run++; limpiaSala(); }
-function limpiaSala() { S.f = 'sala'; S.m = S.T = S.u = S.g = S.camp = null; S.cola = []; S.listos = {}; S.sel = {}; S.lim = 0; delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); panel = false; E?.quitar(); E?.limpiarConfeti(); if (E) { E.b.visible = false; E.letrero('Jueguitos'); E.camara([0, 4.2, 15], [0, 4.4, 0], 1.2, 46); } son.musica('menu'); son.gente(.25); cambio(); }
+function limpiaSala() { S.f = 'sala'; S.m = S.T = S.u = S.g = S.camp = S.F = null; cierraGarra(); S.cola = []; S.listos = {}; S.sel = {}; S.lim = 0; delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); panel = false; E?.quitar(); E?.limpiarConfeti(); if (E) { E.b.visible = false; E.letrero('Jueguitos'); E.camara([0, 4.2, 15], [0, 4.4, 0], 1.2, 46); } son.musica('menu'); son.gente(.25); cambio(); }
 async function jugar(modo) {
-  if (S.f !== 'sala' || !E) return; const l = vivos().filter((i) => on(J(i))); if (!l.length || (modo === 'torneo' && l.length < 3) || !['torneo', 'penales'].includes(modo)) return;
-  const r = ++S.run; S.modo = modo; son.boton(); panel = false; try { modo === 'torneo' ? await torneo(l, r) : await reta(l, r); } catch (e) { if (!(e instanceof Corte)) { console.error(e); if (S.run === r) alMenu(); } }
+  if (S.f !== 'sala' || !E) return; const l = vivos().filter((i) => on(J(i))); if (!l.length || (modo === 'torneo' && l.length < 3) || !['torneo', 'penales', 'garra', 'pista'].includes(modo)) return;
+  const r = ++S.run; S.modo = modo; son.boton(); panel = false; try { modo === 'torneo' ? await torneo(l, r) : modo === 'penales' ? await reta(l, r) : await fiesta(modo, l, r); } catch (e) { if (!(e instanceof Corte)) { console.error(e); if (S.run === r) alMenu(); } }
 }
 function bot() { const u = new Set(vivos().map((i) => J(i).c)), pu = new Set(vivos().map((i) => J(i).p)); S.jug[BOT] = { id: BOT, bot: true, n: 'Robo', p: barajar(PERSONAJES.filter((x) => !pu.has(x.id)))[0].id, c: barajar(PAISES.filter((x) => !u.has(x.id)))[0].id }; return BOT; }
 async function reta(l, r) {
@@ -118,6 +125,50 @@ async function partido(a, b, r) {
   }
 }
 const oscuro = (c) => c.find((h) => [1, 3, 5].reduce((n, i) => n + parseInt(h.slice(i, i + 2), 16), 0) < 430) || '#ff2f92';
+/* ---------- garra y encuentra ---------- */
+const NOMBRE = { garra: 'Garra de peluches', pista: 'Encuentra el personaje' }, META = { garra: 3, pista: 5 };
+const publico = (F) => ({ js: F.js, pts: F.pts, meta: F.meta, ...(F.modo === 'garra' ? { lib: F.js.map((_, i) => (M?.libre(i) ? 1 : 0)), msg: F.msg } : { n: F.n, et: F.et, ops: F.et === 'juega' || F.et === 'ya' ? F.ops : null, si: F.et === 'juega' || F.et === 'ya' ? F.si : null, gan: F.gan }), orden: F.orden });
+function cierraGarra() { M?.fin(); M = null; if (E) E.oculto = false; }
+async function fiesta(modo, l, r) {
+  for (;;) {
+    if (l.length === 1) l = [l[0], bot()]; else delete S.jug[BOT];
+    const F = S.F = { modo, js: l.slice(0, MAX), pts: Object.fromEntries(l.map((i) => [i, 0])), meta: META[modo], n: 0, et: '', msg: {}, mal: {}, tq: {} }; S.listos = {}; if (F.js.includes(BOT)) S.listos[BOT] = 1; S.g = null; S.f = 'intro'; S.lim = ahora() + 15000 * lento; E.quitar(); E.b.visible = false; E.limpiarConfeti(); E.oculto = true; son.musica(modo); son.gente(0); son.zas(); cambio();
+    await espera(() => F.js.every((i) => S.listos[i] || !on(J(i)) || J(i).fuera), 15000, r); await pausa(400, r);
+    const w = modo === 'garra' ? await juegaGarra(F, r) : await juegaPista(F, r); await podio(F, w, r);
+    pedido = null; await espera(() => pedido, 6e8, r); son.boton(); if (pedido !== 'rev') return alMenu(); l = vivos().filter((i) => on(J(i))); if (!l.length) return alMenu();
+  }
+}
+const quedan = (F) => F.js.filter((i) => !faltan(i) && i !== BOT), mejor = (F) => [...F.js].sort((a, b) => F.pts[b] - F.pts[a]);
+async function juegaGarra(F, r) {
+  let gana = null; const di = (k, t) => { F.msg[F.js[k]] = { n: (F.msg[F.js[k]]?.n || 0) + 1, t }; };
+  M = new Garra($('#c2'), F.js.length, (q, k, a) => {
+    if (S.run !== r) return; const id = F.js[k]; if (q === 'baja') son.tono([[520, .5, 0, 240]], 'triangle', .14); if (q === 'cierra') son.tono([[240, .05, 0], [180, .07, .05]], 'square', .1);
+    if (q === 'nada') di(k, 'nada'); if (q === 'cae') { di(k, 'cae'); son.tono([[500, .28, 0, 150]], 'triangle', .22); } if (q === 'ajeno') { di(k, 'ajeno'); son.tono([[200, .14, 0], [160, .2, .15]], 'square', .1); }
+    if (q === 'punto') { F.pts[id]++; F.pre[id].push(a); di(k, 'punto'); son.tono([[660, .1, 0], [880, .1, .09], [1320, .24, .18]], 'triangle', .3); if (F.pts[id] >= F.meta && !gana) gana = id; }
+    cambio();
+  }); F.pre = Object.fromEntries(F.js.map((i) => [i, []])); window.JGM2 = M; S.f = 'garra'; S.lim = ahora() + 180000 * lento; cambio();
+  const kb = F.js.indexOf(BOT); let tb = ahora() + 2500; const rob = kb < 0 ? 0 : setInterval(() => { if (S.run !== r || !M || S.f !== 'garra') return clearInterval(rob); if (ahora() < tb || !M.libre(kb)) return; const o = M.alcance(kb); if (!o.length) return; const p = o[Math.floor(Math.random() * o.length)]; M.garras[kb].tx = p.x + (Math.random() + Math.random() - 1) * p.r * .8; tb = ahora() + 5200 + Math.random() * 2500; setTimeout(() => M?.baja(kb), 1100); }, 200);
+  await espera(() => gana || !quedan(F).length, 180000, r); if (!gana) { const o = mejor(F); if (F.pts[o[0]] === F.pts[o[1]] && quedan(F).length) { S.lim = 0; cambio(); await espera(() => { const q = mejor(F); return gana || F.pts[q[0]] !== F.pts[q[1]] || !quedan(F).length; }, 120000, r); } } await pausa(900, r); clearInterval(rob); return gana || mejor(F)[0];
+}
+async function juegaPista(F, r) {
+  let baraja = []; for (;;) {
+    if (!baraja.length) baraja = mazo(); const R = ronda(baraja.pop()); Object.assign(F, { n: F.n + 1, et: 'lista', ops: R.ops, si: R.si, txt: R.t, gan: null, mal: {}, tq: {} }); S.f = 'pista'; S.lim = 0; cambio(); son.zas(); await pausa(1500, r);
+    F.et = 'juega'; S.lim = ahora() + 12000 * lento; son.listo(); cambio(); if (F.js.includes(BOT)) { const n = F.n; setTimeout(() => { if (S.run === r && F.n === n && F.et === 'juega') F.tq[BOT] ??= { a: R.si[0], ms: 9e3 }; }, (3200 + Math.random() * 5000) * lento); }
+    await espera(() => Object.keys(F.tq).length || !quedan(F).length, 12600, r); if (Object.keys(F.tq).length) await pausa(350, r); if (!quedan(F).length) return mejor(F)[0];
+    const q = Object.entries(F.tq).sort((a, b) => a[1].ms - b[1].ms)[0]; F.et = 'ya'; S.lim = 0; F.gan = q ? { i: q[0], a: q[1].a } : null; if (q) { F.pts[q[0]]++; son.tono([[660, .1, 0], [880, .1, .09], [1320, .24, .18]], 'triangle', .3); } else son.tono([[300, .2, 0], [220, .35, .2]], 'triangle', .25); cambio(); await pausa(q ? 2900 : 3300, r); if (q && F.pts[q[0]] >= F.meta) return q[0];
+  }
+}
+async function podio(F, w, r) {
+  const o = [w, ...mejor(F).filter((i) => i !== w)].filter((i) => J(i)); F.orden = o; S.g = w; S.f = 'podio'; S.lim = 0; cierraGarra(); const c = J(w), t = o.slice(0, 3); E.letrero(`${pais(c.c).n} gana`); E.vitrina(t.map(J), 0); [[-1.1, 5.4], [-4, 4.2], [1.7, 4.2]].forEach(([x, z], i) => E.actores[i]?.g.position.set(x, 0, z)); E.actores.forEach((a, i) => { a.g.rotation.y = 0; if (i) { a.clip('idle'); a.cara('neutral'); } }); E.camara([-.8, 1.7, 13.6], [0, 1.9, 4.5], 0, 36); E.camara([.6, 2.1, 12.8], [0, 1.9, 4.5], 7, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.toca('gol', .6); son.musica('menu'); cambio(); await pausa(1200, r);
+}
+const tablero = (F) => `<div class="puntos p${F.js.length}">${F.js.map((i, k) => { const j = J(i), c = F.modo === 'garra' ? COLORES[k][1] : pais(j.c).c[0]; return `<div class="pt ${on(j) && !j.fuera ? '' : 'off'} ${F.gan?.i === i ? 'gana' : ''} ${F.mal[i] && F.et === 'juega' ? 'mal' : ''}" style="--c:${c}"><img src="${cara(j.p, F.gan?.i === i ? 'alegre' : 'neutral')}" alt=""><b>${esc(j.n)}</b><div>${Array.from({ length: F.meta }, (_, q) => `<i class="${q < F.pts[i] ? 'g' : ''}">${F.pre?.[i][q] ? `<img src="p/${F.pre[i][q]}-m.webp" alt="">` : ''}</i>`).join('')}</div></div>`; }).join('')}</div>`;
+const REGLAS = { garra: ['Desliza el dedo para mover tu garra y toca Bajar.', 'Agarra solo peluches con el borde de tu color. Si no quedas bien al centro, se caen.', 'Gana el primero con 3.'], pista: ['Aquí sale una pista. En tu celular salen 12 animales.', 'Toca uno que cumpla la pista antes que los demás. Si fallas, esperas 2 segundos.', 'Gana el primero con 5.'] };
+function fiestaHtml() {
+  const F = S.F; if (S.f === 'intro') return `<h2 class="ganador intro">${NOMBRE[F.modo]}</h2><ol class="pasos">${REGLAS[F.modo].map((x) => `<li>${x}</li>`).join('')}</ol><div class="listos">${F.js.map((i, k) => `<div class="${S.listos[i] ? 'si' : ''}" style="--c:${F.modo === 'garra' ? COLORES[k][1] : pais(J(i).c).c[0]}"><img src="${cara(J(i).p, S.listos[i] ? 'alegre' : 'neutral')}" alt=""><b>${esc(J(i).n)}</b><span>${S.listos[i] ? 'Listo' : 'Toca Listo'}</span></div>`).join('')}</div>`;
+  if (S.f === 'garra') return tablero(F) + (S.lim ? '' : '<p class="reglas des">Empate. El siguiente peluche gana</p>');
+  if (S.f === 'pista') { const g = F.gan; return `${tablero(F)}${F.et === 'lista' ? `<div class="ronda1">Ronda ${F.n}</div>` : F.et === 'juega' ? `<div id="reloj"></div><div class="pista"><span>${esc(F.txt)}</span></div><p class="reglas">Toca el animal en tu celular</p>` : `<div class="pista arriba"><span>${esc(F.txt)}</span></div><div class="retrato"><img src="p/${g ? g.a : F.si[0]}.webp" alt=""></div><div class="hallado"><b>${ANIMALES[g ? g.a : F.si[0]]}</b><span>${g ? `Punto para ${esc(J(g.i).n)}` : 'Se acabó el tiempo'}</span></div>`}`; }
+  return `<h2 class="ganador" style="--c:${pais(J(S.g).c).c[0]}">¡Gana ${esc(J(S.g).n)}!</h2><ol class="lugares">${F.orden.filter((i) => J(i)).map((i) => `<li><b>${esc(J(i).n)}</b><span>${F.pts[i]}</span></li>`).join('')}</ol><div class="bts">${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`;
+}
 function gran(t, c = '') { const e = $('#gran'); e.className = c; e.innerHTML = t ? `<span>${t}</span>` : ''; }
 
 /* ---------- pantalla ---------- */
@@ -136,8 +187,9 @@ function dibuja() {
   if (!empezado) return; document.body.dataset.f = S.f; const l = vivos(), m = S.m; let h = '';
   if (S.f === 'sala') {
     const jefe = J(anfitrion()), lt = l.filter((i) => on(J(i))).length >= 3;
-    h = `<h1 class="logo">Jueguitos</h1><div class="cartas"><button data-a="jugar" data-v="torneo" class="carta torneo ${lt ? '' : 'no'}">${ICO.copa}<span>Torneo</span><small>${lt ? `${l.length} jugadores` : 'Desde 3 jugadores'}</small></button><button data-a="jugar" data-v="penales" class="carta penales ${l.length ? '' : 'no'}"><img src="i/portada.webp" alt=""><span>Penales</span></button><div class="pronto"><div>${ICO.garra}<span>Garra de peluches</span><small>Muy pronto</small></div><div>${ICO.lupa}<span>Encuentra el personaje</span><small>Muy pronto</small></div></div></div><p class="aviso">${jefe ? `<b>${esc(jefe.n)}</b> elige el juego en su celular` : 'Esperando al primer jugador'}</p><div class="base">${tarja()}<div class="fichas">${Array.from({ length: MAX }, (_, i) => (l[i] ? ficha(J(l[i]), l[i] === anfitrion() ? 'jefe' : '') : '<div class="ficha vacia"></div>')).join('')}</div></div>`;
-  } else if (S.f === 'llave') { const s = S.prox; h = `<h2 class="tit">${S.nr}</h2><p class="sub">Siguen <b>${esc(J(s.a).n)}</b> y <b>${esc(J(s.b).n)}</b></p>${llave(S.T)}${tarja(1)}`; }
+    h = `<h1 class="logo">Jueguitos</h1><div class="cartas"><button data-a="jugar" data-v="torneo" class="carta torneo ${lt ? '' : 'no'}">${ICO.copa}<span>Torneo</span><small>${lt ? `${l.length} jugadores` : 'Desde 3 jugadores'}</small></button><button data-a="jugar" data-v="penales" class="carta penales ${l.length ? '' : 'no'}"><img src="i/portada.webp" alt=""><span>Penales</span></button><div class="mas"><button data-a="jugar" data-v="garra" class="jgarra ${l.length ? '' : 'no'}"><img src="p/panda-m.webp" alt=""><span>Garra de peluches</span></button><button data-a="jugar" data-v="pista" class="jpista ${l.length ? '' : 'no'}"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje</span></button></div></div><p class="aviso">${jefe ? `<b>${esc(jefe.n)}</b> elige el juego en su celular` : 'Esperando al primer jugador'}</p><div class="base">${tarja()}<div class="fichas">${Array.from({ length: MAX }, (_, i) => (l[i] ? ficha(J(l[i]), l[i] === anfitrion() ? 'jefe' : '') : '<div class="ficha vacia"></div>')).join('')}</div></div>`;
+  } else if (S.F && ['intro', 'garra', 'pista', 'podio'].includes(S.f)) h = fiestaHtml();
+  else if (S.f === 'llave') { const s = S.prox; h = `<h2 class="tit">${S.nr}</h2><p class="sub">Siguen <b>${esc(J(s.a).n)}</b> y <b>${esc(J(s.b).n)}</b></p>${llave(S.T)}${tarja(1)}`; }
   else if (S.f === 'versus') { const c = (x, k) => `<div class="vs ${k}" style="--c:${pais(J(x).c).c[0]}"><b>${esc(J(x).n)}</b><span>${bandera(J(x).c)}${pais(J(x).c).n}</span><em class="${S.listos[k] ? 'si' : ''}">${S.listos[k] ? 'Listo' : 'Toca Listo en tu celular'}</em></div>`; h = `${S.T ? `<h2 class="tit chico">${S.nr}</h2>` : ''}${c(m.a, 'a')}<div class="contra">VS</div>${c(m.b, 'b')}<p class="reglas">Uno elige dónde tira y el otro dónde se lanza. Si eligen el mismo lugar, es atajada.</p>`; }
   else if (['turno', 'tiro', 'res'].includes(S.f)) {
     const t = m.turno, tira = S.f === 'res' ? S.u.t : m[t], at = S.f === 'res' ? S.u.d : m[otro(t)], lt = lado(tira), la = otro(lt), pr = Object.values(S.pron), g = pr.filter(Boolean).length; h = marcador(m);
@@ -146,11 +198,11 @@ function dibuja() {
   else if (S.f === 'campeon') { const w = J(S.g); h = `<h2 class="ganador camp" style="--c:${pais(w.c).c[0]}">${esc(w.n)}<small>Campeón del torneo</small></h2><div class="bts">${btn('fin', 'Otro torneo', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`; }
   pinta($('#ui'), h); pinta($('#panel'), panel ? panelCfg(S.cfg, { terminar: S.f !== 'sala' }) : ''); $('#panel').hidden = !panel; $('#red').hidden = abierto;
 }
-let sAnt = -1; function reloj() { const e = $('#reloj'); if (!e || S.f !== 'turno') { sAnt = -1; return; } const q = Math.max(0, S.lim - ahora()) / 1000 / lento, s = Math.ceil(q); if (s !== sAnt) { sAnt = s; e.innerHTML = `<b>${s}</b>`; e.className = s <= 3 ? 'urge' : ''; if (s <= 3 && s > 0) son.tic(s === 1); } e.style.setProperty('--q', q / S.cfg.seg); }
+let sAnt = -1; function reloj() { const e = $('#reloj'); if (!e || (S.f !== 'turno' && S.f !== 'pista')) { sAnt = -1; return; } const q = Math.max(0, S.lim - ahora()) / 1000 / lento, s = Math.ceil(q); if (s !== sAnt) { sAnt = s; e.innerHTML = `<b>${s}</b>`; e.className = s <= 3 ? 'urge' : ''; if (s <= 3 && s > 0) son.tic(s === 1); } e.style.setProperty('--q', q / (S.f === 'pista' ? 12 : S.cfg.seg)); }
 
 /* ---------- arranque ---------- */
 export async function tele() {
-  document.body.className = 'tele'; document.body.innerHTML = `<canvas id="c"></canvas><div id="velo"></div><main id="ui"></main><div id="burbujas"></div><div id="gran"></div><button id="eng" data-a="ajustes" aria-label="Ajustes">${ICO.engrane}</button><div id="red" hidden>Conectando con los celulares…</div><div id="panel" hidden></div><div id="ini"><h1 class="logo">Jueguitos</h1><button class="bt oro" data-a="empezar" disabled>Cargando <span id="pc">0</span> %</button><p>Con sonido y en pantalla completa</p></div>`;
+  document.body.className = 'tele'; document.body.innerHTML = `<canvas id="c"></canvas><canvas id="c2"></canvas><div id="velo"></div><main id="ui"></main><div id="burbujas"></div><div id="gran"></div><button id="eng" data-a="ajustes" aria-label="Ajustes">${ICO.engrane}</button><div id="red" hidden>Conectando con los celulares…</div><div id="panel" hidden></div><div id="ini"><h1 class="logo">Jueguitos</h1><button class="bt oro" data-a="empezar" disabled>Cargando <span id="pc">0</span> %</button><p>Con sonido y en pantalla completa</p></div>`;
   const rem = () => (document.documentElement.style.fontSize = Math.min(innerWidth / 160, innerHeight / 90) + 'px'); addEventListener('resize', rem); rem();
   const v = trae('jgt'); if (v?.cod) { Object.assign(S, { cod: v.cod, jug: v.jug, orden: v.orden, cfg: { ...CFG0, ...v.cfg }, instr: v.instr }); delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); } else S.cod = nuevoCodigo();
   enlace = location.origin + location.pathname.replace(/index\.html$/, ''); const q = location.search; S.qr = await qrcode.toString(enlace + (/local/.test(q) ? q : '') + '#' + S.cod, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#12063aff', light: '#ffffffff' } });

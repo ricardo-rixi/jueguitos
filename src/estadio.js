@@ -148,11 +148,11 @@ export class Estadio {
   pasoConfeti(dt) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), u = V(1, 1, 1); let viva = false; this.cp.forEach((p, i) => { if (!p.viva) return; viva = true; p.v.y -= 9 * dt; p.v.multiplyScalar(Math.exp(-dt * 1.3)); if (p.v.y < -2.1) p.v.y = -2.1; p.r += p.w * dt; p.p.addScaledVector(p.v, dt); p.p.x += Math.sin(p.r) * dt * .6; if (p.p.y < .02) { p.p.y = .02; p.v.set(0, 0, 0); p.w = 0; } M.compose(p.p, q.setFromEuler(e.set(p.w ? p.r : Math.PI / 2, p.r * .7, 0)), u); this.cf.setMatrixAt(i, M); }); if (viva) this.cf.instanceMatrix.needsUpdate = true; }
   limpiarConfeti() { this.cp.forEach((p) => { p.viva = false; }); const M = new THREE.Matrix4().makeTranslation(0, -9, 0); this.cp.forEach((_, i) => this.cf.setMatrixAt(i, M)); this.cf.instanceMatrix.needsUpdate = true; }
   planoTurno(seg = .9) { this.camara([3.9, 3.0, 17.6], [-.1, 1.75, 0], seg, 32); }
-  dibujar() { if (this.q === 'alta') this.comp.render(); else this.r.render(this.s, this.cam); }
+  dibujar() { if (this.oculto) return; if (this.q === 'alta') this.comp.render(); else this.r.render(this.s, this.cam); }
   correr() { let a = performance.now(); const f = (n) => { requestAnimationFrame(f); const real = (n - a) / 1000; a = n; if (real < 1) { this.fpsN = (this.fpsN || 0) + 1; this.fpsT = (this.fpsT || 0) + real; } this.avanza(Math.min(.12, real)); this.dibujar(); }; requestAnimationFrame(f);
     setInterval(() => { const n = performance.now(); if (n - a > 200) { this.avanza(Math.min(1.2, (n - a) / 1000)); a = n; } }, 100); }
   avanza(dt) { const n = Math.ceil(dt / .05); for (let i = 0; i < n; i++) this.paso(dt / n * (this.vel || 1)); }
-  mediaFps() { const f = this.fpsT ? this.fpsN / this.fpsT : 60; this.fpsN = this.fpsT = 0; return f; }
+  mediaFps() { const f = this.fpsT && !this.oculto ? this.fpsN / this.fpsT : 60; this.fpsN = this.fpsT = 0; return f; }
   trofeo(x, z) {
     if (!this.tro) {
       const G = this.tro = new THREE.Group(), oro = new THREE.MeshStandardMaterial({ color: '#ffbf2b', metalness: .9, roughness: .22, emissive: '#5a3300', emissiveIntensity: .5 }), pts = [[.0, .5], [.34, .5], [.36, .58], [.16, .66], [.09, .78], [.09, .98], [.2, 1.08], [.42, 1.3], [.53, 1.62], [.56, 1.95], [.5, 1.96], [.46, 1.64], [.3, 1.36], [0, 1.25]].map(([a, b]) => new THREE.Vector2(a, b));
