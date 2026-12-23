@@ -18,7 +18,7 @@ function recibe(d) {
   if (auto) { auto = false; if (mio() && yo.n) { dentro = true; edita = false; despierta(); saludo(); } }
   if (dentro && edita && d.f !== 'sala' && mio()) edita = false;
   if (d.F) fiestaMsg(d);
-  if (dentro && !edita) { const m = mio(); if (m) { vuelve = false; if (m.c !== yo.c && st.f === 'sala') { yo.c = m.c; guarda(); } entrado = true; } else if (entrado) { entrado = false; dentro = false; edita = true; fuera = true; } }
+  if (dentro && !edita) { const m = mio(); if (m) { vuelve = false; if (m.c !== yo.c && st.f === 'sala') { yo.c = m.c; guarda(); } entrado = true; } else if (entrado && d.sac?.includes(yo.id)) { entrado = false; dentro = false; edita = true; fuera = true; } }
   dibuja();
 }
 let gx = .5, gt = 0, gm = 0, gAviso = '', gHasta = 0, eN = 0, eT = 0, eBlo = 0, eMal = [], eYa = 0, eOps = [], cargadas = false; const enF = () => (st?.F ? st.F.js.indexOf(yo.id) : -1);

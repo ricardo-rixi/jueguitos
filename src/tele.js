@@ -12,7 +12,7 @@ import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
 const MAX = 8, AUS = 8000, WO = 25000, BOT = 'bot', ahora = () => Date.now();
 const lento = +(new URLSearchParams(location.search).get('ritmo') || 1);
 const guarda = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, trae = (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
-const S = { cod: '', f: 'sala', jug: {}, orden: [], cfg: { ...CFG0 }, modo: 'penales', m: null, T: null, cola: [], listos: {}, sel: {}, tn: '', lim: 0, ack: {}, u: null, g: null, pron: {}, run: 0, orden2: null, instr: false, camp: null, F: null };
+const S = { cod: '', f: 'sala', jug: {}, orden: [], cfg: { ...CFG0 }, modo: 'penales', m: null, T: null, cola: [], listos: {}, sel: {}, tn: '', lim: 0, ack: {}, u: null, g: null, pron: {}, run: 0, orden2: null, instr: false, camp: null, F: null, sac: [] };
 let M = null, E = null, son = new Sonido(), red = null, abierto = false, empezado = false, panel = false, pedido = null, vence = 0, ultimo = 0, enlace = '';
 const J = (id) => S.jug[id], vivos = () => S.orden.filter((i) => J(i) && !J(i).fuera), on = (j) => j.bot || ahora() - j.visto < AUS, anfitrion = () => vivos().find((i) => on(J(i))) || vivos()[0];
 const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), otro = (l) => (l === 'a' ? 'b' : 'a');
@@ -20,7 +20,7 @@ const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), ot
 /* ---------- red ---------- */
 function estado() {
   const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(m && J(m.a)?.bot ? [m.a] : [], m && J(m.b)?.bot ? [m.b] : [], S.F?.js.includes(BOT) ? [BOT] : []).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
-    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F) };
+    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F), sac: S.sac };
 }
 let tEnv = 0; const avisa = () => { if (!tEnv) tEnv = setTimeout(() => { tEnv = 0; ultimo = ahora(); red?.enviar(estado()); }, 100); };
 function cambio() { avisa(); dibuja(); persiste(); }
@@ -37,7 +37,7 @@ function recibe(d) {
 function hola(d) {
   let j = J(d.id); const n = nombre(d.n) || 'Jugador', p = PERSONAJES.some((x) => x.id === d.p) ? d.p : 'leon', quiere = PAISES.some((x) => x.id === d.c) ? d.c : null;
   const usados = new Set(vivos().filter((i) => i !== d.id).map((i) => J(i).c)); if (S.m) for (const i of [S.m.a, S.m.b]) if (J(i)?.bot) usados.add(J(i).c);
-  if (j?.fuera && !d.vuelve) { avisa(); return; }
+  if (d.vuelve) S.sac = S.sac.filter((i) => i !== d.id); if ((j?.fuera && !d.vuelve) || S.sac.includes(d.id)) { avisa(); return; }
   if (!j || j.fuera) {
     if (vivos().length >= MAX) { avisa(); return; } const nuevo = !j; j = S.jug[d.id] = { id: d.id, n, p, c: quiere && !usados.has(quiere) ? quiere : PAISES.find((x) => !usados.has(x.id)).id, visto: ahora() }; if (d.n0 > 0 || nuevo) S.ack[d.id] = d.n0 || 0;
     S.orden = S.orden.filter((i) => i !== d.id).concat(d.id); if (S.f !== 'sala' && S.modo === 'penales') S.cola.push(d.id); son.entra(); if (S.f === 'sala') E && (E.humor = .7); return cambio();
@@ -55,12 +55,12 @@ function accion(j, k, v) {
   else if (k === 'toca' && S.f === 'pista' && v?.n === S.F.n && S.F.et === 'juega' && S.F.si.includes(v.a) && S.F.js.includes(j.id)) { S.F.tq[j.id] ??= { a: v.a, ms: Math.max(150, Math.min(60000, +v.ms || 60000)) }; }
   else if (k === 'mal' && S.f === 'pista' && v?.n === S.F.n) { S.F.mal[j.id] = (S.F.mal[j.id] || 0) + 1; son.tono([[190, .16, 0, 120]], 'square', .08); cambio(); }
   else if (k === 'pron' && S.f === 'turno' && !l && v?.tn === S.tn) { S.pron[j.id] = v.g ? 1 : 0; cambio(); }
-  else if (k === 'salir') saca(j.id);
+  else if (k === 'salir') { S.sac.push(j.id); saca(j.id); }
   else if (k === 'fin' && ['rev', 'sig', 'menu'].includes(v) && (jefe || l) && (S.f === 'fin' || S.f === 'campeon' || S.f === 'podio')) pedido = v;
   else if (jefe && k === 'seguir' && S.f === 'llave') pedido = 'seguir';
   else if (jefe && k === 'jugar') jugar(v);
   else if (jefe && k === 'menu') alMenu();
-  else if (jefe && k === 'sacar' && J(v)) saca(v);
+  else if (jefe && k === 'sacar' && J(v)) { S.sac.push(v); saca(v); }
   else if (jefe && k === 'cfg' && v && valida(v.k, v.v)) ponCfg(v.k, v.v);
 }
 function saca(id) { const j = J(id); if (!j) return; j.fuera = true; S.cola = S.cola.filter((i) => i !== id); if (S.f === 'sala') { delete S.jug[id]; S.orden = S.orden.filter((i) => i !== id); } cambio(); }
@@ -128,12 +128,14 @@ const oscuro = (c) => c.find((h) => [1, 3, 5].reduce((n, i) => n + parseInt(h.sl
 /* ---------- garra y encuentra ---------- */
 const NOMBRE = { garra: 'Garra de peluches', pista: 'Encuentra el personaje' }, META = { garra: 3, pista: 5 };
 const publico = (F) => ({ js: F.js, pts: F.pts, meta: F.meta, ...(F.modo === 'garra' ? { lib: F.js.map((_, i) => (M?.libre(i) ? 1 : 0)), msg: F.msg } : { n: F.n, et: F.et, ops: F.et === 'juega' || F.et === 'ya' ? F.ops : null, si: F.et === 'juega' || F.et === 'ya' ? F.si : null, gan: F.gan }), orden: F.orden });
+const fotos = {}, foto = (u) => (fotos[u] ||= new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = u; }));
+const precarga = (g) => Promise.all(Object.keys(ANIMALES).map((a) => foto(`p/${a}${g ? '' : '-m'}.webp`)));
 function cierraGarra() { M?.fin(); M = null; if (E) E.oculto = false; }
 async function fiesta(modo, l, r) {
   for (;;) {
     if (l.length === 1) l = [l[0], bot()]; else delete S.jug[BOT];
     const F = S.F = { modo, js: l.slice(0, MAX), pts: Object.fromEntries(l.map((i) => [i, 0])), meta: META[modo], n: 0, et: '', msg: {}, mal: {}, tq: {} }; S.listos = {}; if (F.js.includes(BOT)) S.listos[BOT] = 1; S.g = null; S.f = 'intro'; S.lim = ahora() + 15000 * lento; E.quitar(); E.b.visible = false; E.limpiarConfeti(); E.oculto = true; son.musica(modo); son.gente(0); son.zas(); cambio();
-    await espera(() => F.js.every((i) => S.listos[i] || !on(J(i)) || J(i).fuera), 15000, r); await pausa(400, r);
+    await espera(() => F.js.every((i) => S.listos[i] || !on(J(i)) || J(i).fuera), 15000, r); await Promise.race([Promise.all([precarga(0), modo === 'pista' && precarga(1)]), pausa(9000, r)]); await pausa(400, r);
     const w = modo === 'garra' ? await juegaGarra(F, r) : await juegaPista(F, r); await podio(F, w, r);
     pedido = null; await espera(() => pedido, 6e8, r); son.boton(); if (pedido !== 'rev') return alMenu(); l = vivos().filter((i) => on(J(i))); if (!l.length) return alMenu();
   }
@@ -217,4 +219,4 @@ export async function tele() {
   // Baja la calidad solo si de verdad ayuda (hay teles que van fijas a 30 cuadros)
   let baja = 0, prueba = null, fijo = false; setInterval(() => { const f = E.mediaFps(); if (S.cfg.cal !== 'auto' || document.hidden || !empezado || fijo) return; if (prueba) { if (prueba.salta-- > 0) return; if (f < prueba.f * 1.15 && prueba.f > 24) { E.calidad(prueba.q); fijo = true; } prueba = null; baja = 0; return; } if (f < 36) { if (++baja >= 2 && E.q !== 'baja') { prueba = { f, q: E.q, salta: 1 }; E.calidad(E.q === 'alta' ? 'media' : 'baja'); } } else baja = 0; }, 2500);
 }
-function empezar() { if (empezado || !E) return; empezado = true; son.vol(S.cfg.mus / 10, S.cfg.efe / 10); son.abrir(); son.boton(); if (!/local|ventana/.test(location.search)) document.documentElement.requestFullscreen?.().catch(() => {}); despierta(); $('#ini').remove(); limpiaSala(); }
+function empezar() { if (empezado || !E) return; empezado = true; son.vol(S.cfg.mus / 10, S.cfg.efe / 10); son.abrir(); son.boton(); if (!/local|ventana/.test(location.search)) document.documentElement.requestFullscreen?.().catch(() => {}); despierta(); $('#ini').remove(); limpiaSala(); precarga(0).then(() => precarga(1)); }
