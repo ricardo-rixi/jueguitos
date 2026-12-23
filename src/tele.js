@@ -1,0 +1,167 @@
+import qrcode from 'qrcode';
+import { PERSONAJES, PAISES, bandera, pais } from './datos.js';
+import { nuevoPartido, goles, anotar, muerteSubita, nuevoTorneo, avanzar, siguiente, nombreRonda, barajar } from './partido.js';
+import { conectar, nuevoCodigo } from './red.js';
+import { cargarElenco } from './elenco.js';
+import { Estadio } from './estadio.js';
+import { Sonido } from './sonido.js';
+import { CFG0, valida, panelCfg, lee } from './ajustes.js';
+import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
+const MAX = 8, AUS = 8000, WO = 25000, BOT = 'bot', ahora = () => Date.now();
+const lento = +(new URLSearchParams(location.search).get('ritmo') || 1);
+const guarda = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, trae = (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
+const S = { cod: '', f: 'sala', jug: {}, orden: [], cfg: { ...CFG0 }, modo: 'penales', m: null, T: null, cola: [], listos: {}, sel: {}, tn: '', lim: 0, ack: {}, u: null, g: null, pron: {}, run: 0, orden2: null, instr: false, camp: null };
+let E = null, son = new Sonido(), red = null, abierto = false, empezado = false, panel = false, pedido = null, vence = 0, ultimo = 0, enlace = '';
+const J = (id) => S.jug[id], vivos = () => S.orden.filter((i) => J(i) && !J(i).fuera), on = (j) => j.bot || ahora() - j.visto < AUS, anfitrion = () => vivos().find((i) => on(J(i))) || vivos()[0];
+const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), otro = (l) => (l === 'a' ? 'b' : 'a');
+
+/* ---------- red ---------- */
+function estado() {
+  const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(m && J(m.a)?.bot ? [m.a] : [], m && J(m.b)?.bot ? [m.b] : []).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
+    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron) };
+}
+let tEnv = 0; const avisa = () => { if (!tEnv) tEnv = setTimeout(() => { tEnv = 0; ultimo = ahora(); red?.enviar(estado()); }, 100); };
+function cambio() { avisa(); dibuja(); persiste(); }
+function persiste() { guarda('jgt', { cod: S.cod, jug: S.jug, orden: S.orden, cfg: S.cfg, T: S.T, modo: S.modo, instr: S.instr }); }
+function recibe(d) {
+  if (!d || typeof d.id !== 'string' || d.id.length > 40 || d.id === BOT) return;
+  if (d.t === 'v') { avisa(); return; }
+  if (d.t === 'h') return hola(d);
+  const j = J(d.id); if (!j || j.fuera) return; j.visto = ahora();
+  if (d.t === 'r') return reaccion(j, d.e);
+  if (d.t === 'a') { if (!(d.n > (S.ack[d.id] || 0))) { avisa(); return; } S.ack[d.id] = d.n; accion(j, d.k, d.v); avisa(); }
+}
+function hola(d) {
+  let j = J(d.id); const n = nombre(d.n) || 'Jugador', p = PERSONAJES.some((x) => x.id === d.p) ? d.p : 'leon', quiere = PAISES.some((x) => x.id === d.c) ? d.c : null;
+  const usados = new Set(vivos().filter((i) => i !== d.id).map((i) => J(i).c)); if (S.m) for (const i of [S.m.a, S.m.b]) if (J(i)?.bot) usados.add(J(i).c);
+  if (j?.fuera && !d.vuelve) { avisa(); return; }
+  if (!j || j.fuera) {
+    if (vivos().length >= MAX) { avisa(); return; } const nuevo = !j; j = S.jug[d.id] = { id: d.id, n, p, c: quiere && !usados.has(quiere) ? quiere : PAISES.find((x) => !usados.has(x.id)).id, visto: ahora() }; if (d.n0 > 0 || nuevo) S.ack[d.id] = d.n0 || 0;
+    S.orden = S.orden.filter((i) => i !== d.id).concat(d.id); if (S.f !== 'sala' && S.modo === 'penales') S.cola.push(d.id); son.entra(); if (S.f === 'sala') E && (E.humor = .7); return cambio();
+  }
+  const antes = on(j); j.visto = ahora(); let c = !antes; if ((S.ack[d.id] || 0) > (d.n0 || 0) + 1000) S.ack[d.id] = d.n0;
+  const jugando = S.f !== 'sala' && (lado(d.id) || S.T); if (!jugando && (j.n !== n || j.p !== p || (quiere && quiere !== j.c && !usados.has(quiere)))) { j.n = n; j.p = p; if (quiere && !usados.has(quiere)) j.c = quiere; c = true; }
+  if (c) cambio();
+}
+function accion(j, k, v) {
+  const jefe = j.id === anfitrion(), l = lado(j.id);
+  if (k === 'zona' && S.f === 'turno' && l && v?.tn === S.tn && !S.sel[l] && v.z >= 0 && v.z < 6) { S.sel[l] = { z: v.z | 0 }; son.listo(); cambio(); }
+  else if (k === 'listo' && S.f === 'versus' && l) { S.listos[l] = 1; son.listo(); cambio(); }
+  else if (k === 'pron' && S.f === 'turno' && !l && v?.tn === S.tn) { S.pron[j.id] = v.g ? 1 : 0; cambio(); }
+  else if (k === 'salir') saca(j.id);
+  else if (k === 'fin' && ['rev', 'sig', 'menu'].includes(v) && (jefe || l) && (S.f === 'fin' || S.f === 'campeon')) pedido = v;
+  else if (jefe && k === 'seguir' && S.f === 'llave') pedido = 'seguir';
+  else if (jefe && k === 'jugar') jugar(v);
+  else if (jefe && k === 'menu') alMenu();
+  else if (jefe && k === 'sacar' && J(v)) saca(v);
+  else if (jefe && k === 'cfg' && v && valida(v.k, v.v)) ponCfg(v.k, v.v);
+}
+function saca(id) { const j = J(id); if (!j) return; j.fuera = true; S.cola = S.cola.filter((i) => i !== id); if (S.f === 'sala') { delete S.jug[id]; S.orden = S.orden.filter((i) => i !== id); } cambio(); }
+function ponCfg(k, v) { S.cfg[k] = v; if (k === 'mus' || k === 'efe') { son.vol(S.cfg.mus / 10, S.cfg.efe / 10); if (k === 'efe') son.boton(); } if (k === 'cal') { E?.calidad(v === 'auto' ? 'alta' : v); E?.mediaFps(); } cambio(); }
+const EXP = ['alegre', 'enojado', 'triste', 'guino'];
+function reaccion(j, e) { if (!EXP.includes(e) || ahora() - (j.ur || 0) < 350) return; j.ur = ahora(); const d = document.createElement('div'); d.className = 'burbuja'; d.style.left = 6 + Math.random() * 84 + '%'; d.innerHTML = `<img src="${cara(j.p, e)}" alt=""><b style="--c:${pais(j.c).c[0]}">${esc(j.n)}</b>`; $('#burbujas').append(d); setTimeout(() => d.remove(), 3200); son.tono([[300 + Math.random() * 200, .08, 0, 620]], 'triangle', .16); if (E) E.humor = Math.max(E.humor, .5); }
+
+/* ---------- partida ---------- */
+class Corte extends Error {}
+const pausa = (ms, r) => espera(() => false, ms, r);
+function espera(cond, ms, r) { const fin = ahora() + ms * lento; return new Promise((ok, no) => { const t = setInterval(() => { if (S.run !== r) { clearInterval(t); no(new Corte()); } else if (cond()) { clearInterval(t); ok(true); } else if (ahora() >= fin) { clearInterval(t); ok(false); } }, 40); }); }
+const sigue = (r) => { if (S.run !== r) throw new Corte(); };
+function alMenu() { S.run++; limpiaSala(); }
+function limpiaSala() { S.f = 'sala'; S.m = S.T = S.u = S.g = S.camp = null; S.cola = []; S.listos = {}; S.sel = {}; S.lim = 0; delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); panel = false; E?.quitar(); E?.limpiarConfeti(); if (E) { E.b.visible = false; E.letrero('Jueguitos'); E.camara([0, 4.2, 15], [0, 4.4, 0], 1.2, 46); } son.musica('menu'); son.gente(.25); cambio(); }
+async function jugar(modo) {
+  if (S.f !== 'sala' || !E) return; const l = vivos().filter((i) => on(J(i))); if (!l.length || (modo === 'torneo' && l.length < 3) || !['torneo', 'penales'].includes(modo)) return;
+  const r = ++S.run; S.modo = modo; son.boton(); panel = false; try { modo === 'torneo' ? await torneo(l, r) : await reta(l, r); } catch (e) { if (!(e instanceof Corte)) { console.error(e); if (S.run === r) alMenu(); } }
+}
+function bot() { const u = new Set(vivos().map((i) => J(i).c)), pu = new Set(vivos().map((i) => J(i).p)); S.jug[BOT] = { id: BOT, bot: true, n: 'Robo', p: barajar(PERSONAJES.filter((x) => !pu.has(x.id)))[0].id, c: barajar(PAISES.filter((x) => !u.has(x.id)))[0].id }; return BOT; }
+async function reta(l, r) {
+  S.cola = l.slice(2); let a = l[0], b = l[1] || bot();
+  for (;;) {
+    const g = await partido(a, b, r); const w = g === 'a' ? a : b, p = g === 'a' ? b : a; if (!J(p)?.fuera && !J(p)?.bot) S.cola.push(p); S.cola = S.cola.filter((i) => J(i) && !J(i).fuera && i !== w);
+    await verFin(w, p, r); pedido = null; const hay = S.cola.some((i) => i !== p); S.haySig = hay; S.lim = hay ? ahora() + 25000 * lento : 0; cambio();
+    await espera(() => pedido, hay ? 25000 : 6e8, r); const q = pedido || 'sig'; son.boton(); if (q === 'menu') return alMenu();
+    if (q === 'rev' && !J(w)?.fuera && !J(p)?.fuera) { S.cola = S.cola.filter((i) => i !== p); [a, b] = [b, a]; continue; }
+    const libre = () => { while (S.cola.length) { const i = S.cola.shift(); if (J(i) && !J(i).fuera && on(J(i))) return i; } return null; };
+    a = J(w) && !J(w).fuera && !J(w).bot ? w : libre(); if (!a) return alMenu(); b = libre() || bot(); if (b !== BOT) delete S.jug[BOT];
+  }
+}
+async function torneo(l, r) {
+  for (;;) {
+    const T = S.T = nuevoTorneo(l); S.camp = null; let s;
+    while ((s = siguiente(T))) {
+      S.m = null; S.prox = s; S.nr = nombreRonda(T, s.r); S.f = 'llave'; pedido = null; S.lim = ahora() + 9000 * lento; E.quitar(); E.b.visible = false; E.camara([0, 4.2, 15], [0, 4.4, 0], 1, 46); son.musica('menu'); cambio(); await espera(() => pedido, 9000, r);
+      const g = await partido(s.a, s.b, r), w = g === 'a' ? s.a : s.b; avanzar(T, s.r, s.k, w); if (siguiente(T)) { await verFin(w, g === 'a' ? s.b : s.a, r); S.lim = ahora() + 6000 * lento; pedido = null; cambio(); await espera(() => pedido, 6000, r); if (pedido === 'menu') return alMenu(); } else S.camp = w;
+    }
+    S.f = 'campeon'; S.g = S.camp; S.lim = 0; const c = J(S.camp); E.letrero('Campeón'); E.vitrina([c], 0); E.actores[0].g.position.set(-.9, 0, 5); E.trofeo(1.25, 5.1); E.camara([-1.8, 1.4, 11.5], [.1, 1.9, 5], 0, 38); E.camara([1.6, 2.4, 11], [.1, 1.9, 5], 9, 38); E.humor = 1; son.fanfarria(); son.toca('gol', .9); son.gente(.6); son.musica('menu'); cambio();
+    pedido = null; const conf = setInterval(() => { if (S.run !== r || S.f !== 'campeon') return clearInterval(conf); E.lanzarConfeti({ x: 0, y: 0, z: 4.5 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']); E.humor = 1; }, 3600); E.lanzarConfeti({ x: 0, y: 0, z: 4.5 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']);
+    await espera(() => pedido, 6e8, r); clearInterval(conf); son.boton(); if (pedido !== 'rev') return alMenu(); l = vivos().filter((i) => on(J(i))); if (l.length < 3) return alMenu();
+  }
+}
+async function verFin(w, p, r) {
+  S.f = 'fin'; S.g = w; S.lim = 0; S.haySig = false; const jw = J(w), jp = J(p); E.letrero(`${pais(jw.c).n} gana`); E.vitrina([jw, jp], 0); E.actores[0].g.position.set(-1.7, 0, 5.4); E.actores[1].g.position.set(1.9, 0, 4.4); E.camara([-.6, 1.7, 13], [0, 1.9, 4.5], 0, 36); E.camara([.5, 2.0, 12.4], [0, 1.9, 4.5], 6, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(jw.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.gente(.5); son.musica('menu'); cambio(); await pausa(1200, r);
+}
+const faltan = (id) => { const j = J(id); return !j || j.fuera || (!j.bot && ahora() - j.visto > WO); };
+async function partido(a, b, r) {
+  const m = S.m = nuevoPartido(a, b, S.cfg.tiros), pid = Math.random().toString(36).slice(2, 6); Object.assign(S, { f: 'versus', listos: {}, sel: {}, u: null, g: null, pron: {}, lim: ahora() + 15000 * lento }); if (J(a).bot) S.listos.a = 1; if (J(b).bot) S.listos.b = 1;
+  E.letrero([pais(J(a).c).n, pais(J(b).c).n], oscuro(pais(J(a).c).c), '#25e6d6'); E.vitrina([J(a), J(b)]); E.actores[0].g.position.set(-2.5, 0, 5); E.actores[1].g.position.set(2.5, 0, 5); E.actores[0].g.rotation.y = .35; E.actores[1].g.rotation.y = -.35; E.camara([0, 1.6, 15], [0, 1.95, 4.5], 0, 34); E.camara([0, 1.9, 13.6], [0, 1.95, 4.5], 2, 34); E.actores.forEach((x) => x.cara('enojado')); son.musica('partido'); son.gente(.4); son.zas(); cambio();
+  await espera(() => (S.listos.a && S.listos.b) || faltan(a) || faltan(b), 15000, r); S.instr = true; await pausa(350, r);
+  const wo = () => (faltan(a) ? 'b' : faltan(b) ? 'a' : null); let k = 0, avisoMS = false;
+  for (;;) {
+    if (wo()) { S.wo = true; return wo(); } S.wo = false;
+    const t = m.turno, d = otro(t), ms = muerteSubita(m) && m.r.a.length === m.r.b.length; if (ms && !avisoMS) { avisoMS = true; gran('Muerte súbita', 'ms'); son.toca('silbato', .5); await pausa(1700, r); gran(''); }
+    E.poner(J(m[t]), J(m[d])); if (!k) { E.camara([-7, 3.4, 16], [0, 2, 0], 0, 38); E.planoTurno(1.6); } else E.planoTurno(0); E.limpiarConfeti();
+    Object.assign(S, { f: 'turno', tn: `${pid}-${k++}`, sel: {}, pron: {}, u: null, lim: ahora() + S.cfg.seg * 1000 * lento }); for (const l of [t, d]) if (J(m[l]).bot) setTimeout(() => { if (S.run === r && S.f === 'turno' && !S.sel[l]) { S.sel[l] = { z: Math.floor(Math.random() * 6) }; cambio(); } }, (900 + Math.random() * 1800) * lento);
+    son.toca('silbato', .45); cambio(); await espera(() => (S.sel.a && S.sel.b) || wo(), S.cfg.seg * 1000 + 1300, r); if (wo()) continue;
+    for (const l of 'ab') S.sel[l] ||= { z: Math.floor(Math.random() * 6), az: 1 };
+    const zt = S.sel[t].z, zp = S.sel[d].z, gol = zt !== zp, prueba = structuredClone(m), decide = !!anotar(prueba, gol) || muerteSubita(m); S.f = 'tiro'; S.lim = 0; cambio(); await pausa(420, r);
+    await E.tirar(zt, zp, { patada: () => { son.toca('patada', 1); son.zas(); }, contacto: (g) => { if (g) { son.toca('gol', 1); son.gente(.9); } else { son.toca('patada', .7); son.toca('uy', .9); son.gente(.7); } gran(g ? '¡Gol!' : '¡Atajada!', g ? 'gol' : 'ata'); } }, decide && !document.hidden); sigue(r);
+    const w = anotar(m, gol); S.f = 'res'; S.u = { gol: gol ? 1 : 0, t: m[t], d: m[d], w: w ? m[w] : null }; cambio(); E.reaccion(gol); await pausa(2700, r); gran(''); son.gente(.4); if (w) return w;
+  }
+}
+const oscuro = (c) => c.find((h) => [1, 3, 5].reduce((n, i) => n + parseInt(h.slice(i, i + 2), 16), 0) < 430) || '#ff2f92';
+function gran(t, c = '') { const e = $('#gran'); e.className = c; e.innerHTML = t ? `<span>${t}</span>` : ''; }
+
+/* ---------- pantalla ---------- */
+const ficha = (j, extra = '') => `<div class="ficha ${on(j) ? '' : 'off'} ${extra}" style="--c:${pais(j.c).c[0]};--d:${pais(j.c).c[1]}"><img src="${img(j)}" alt=""><b>${esc(j.n)}</b>${bandera(j.c)}${on(j) ? '' : '<small>Sin conexión</small>'}</div>`;
+const tarja = (chica) => `<div class="qr ${chica ? 'chica' : ''}"><div class="qrc">${S.qr || ''}</div><div>${chica ? 'Escanea para entrar' : `<strong>Escanea para entrar</strong><span>o abre ${esc(enlace.replace(/^https?:\/\//, '').replace(/\/$/, ''))}<br>con el código <em>${S.cod}</em></span>`}</div></div>`;
+function marcador(m) {
+  const eq = (l) => { const j = J(m[l]), n = Math.max(m.tiros, m.r[l].length + (muerteSubita(m) ? 1 : 0)), ini = Math.max(0, Math.max(m.r.a.length, m.r.b.length) - m.tiros + (muerteSubita(m) ? 1 : 0)), p = []; for (let i = ini; i < ini + m.tiros; i++) { const x = m.r[l][i]; p.push(`<i class="${x === true ? 'g' : x === false ? 'x' : i === m.r[l].length && m.turno === l && S.f === 'turno' ? 'ya' : ''}">${x === true ? ICO.gol : x === false ? ICO.no : ''}</i>`); } return `<div class="eq ${l}" style="--c:${pais(j.c).c[0]}">${bandera(j.c)}<div><b>${esc(j.n)}</b><div class="tiros">${p.join('')}</div></div><strong>${goles(m, l)}</strong></div>`; };
+  return `<div class="marca">${eq('a')}${eq('b')}</div>`;
+}
+function llave(T) {
+  const n = T.rondas[0].length, act = siguiente(T), sl = (id, x, r, k) => { const j = id && J(id); return `<div class="lj ${x.g && x.g !== id ? 'pierde' : ''} ${x.g && x.g === id ? 'gana' : ''}" ${j ? `style="--c:${pais(j.c).c[0]}"` : ''}>${j ? `<img src="${img(j)}" alt=""><b>${esc(j.n)}</b>${bandera(j.c)}` : r === 0 && !id ? '<b class="vac">Pase directo</b>' : '<b class="vac">Por definir</b>'}</div>`; };
+  return `<div class="llave n${n}">${T.rondas.map((R, r) => `<div class="ronda"><h3>${nombreRonda(T, r)}</h3><div class="duelos">${R.map((x, k) => `<div class="duelo ${act && act.r === r && act.k === k ? 'ya' : ''}">${sl(x.a, x, r, k)}${sl(x.b, x, r, k)}</div>`).join('')}</div></div>`).join('')}</div>`;
+}
+const btn = (a, t, c = '', v = '') => `<button data-a="${a}" data-v="${v}" class="bt ${c}">${t}</button>`;
+function dibuja() {
+  if (!empezado) return; document.body.dataset.f = S.f; const l = vivos(), m = S.m; let h = '';
+  if (S.f === 'sala') {
+    const jefe = J(anfitrion()), lt = l.filter((i) => on(J(i))).length >= 3;
+    h = `<h1 class="logo">Jueguitos</h1><div class="cartas"><button data-a="jugar" data-v="torneo" class="carta torneo ${lt ? '' : 'no'}">${ICO.copa}<span>Torneo</span><small>${lt ? `${l.length} jugadores` : 'Desde 3 jugadores'}</small></button><button data-a="jugar" data-v="penales" class="carta penales ${l.length ? '' : 'no'}"><img src="i/portada.webp" alt=""><span>Penales</span></button><div class="pronto"><div>${ICO.garra}<span>Garra de peluches</span><small>Muy pronto</small></div><div>${ICO.lupa}<span>Encuentra el personaje</span><small>Muy pronto</small></div></div></div><p class="aviso">${jefe ? `<b>${esc(jefe.n)}</b> elige el juego en su celular` : 'Esperando al primer jugador'}</p><div class="base">${tarja()}<div class="fichas">${Array.from({ length: MAX }, (_, i) => (l[i] ? ficha(J(l[i]), l[i] === anfitrion() ? 'jefe' : '') : '<div class="ficha vacia"></div>')).join('')}</div></div>`;
+  } else if (S.f === 'llave') { const s = S.prox; h = `<h2 class="tit">${S.nr}</h2><p class="sub">Siguen <b>${esc(J(s.a).n)}</b> y <b>${esc(J(s.b).n)}</b></p>${llave(S.T)}${tarja(1)}`; }
+  else if (S.f === 'versus') { const c = (x, k) => `<div class="vs ${k}" style="--c:${pais(J(x).c).c[0]}"><b>${esc(J(x).n)}</b><span>${bandera(J(x).c)}${pais(J(x).c).n}</span><em class="${S.listos[k] ? 'si' : ''}">${S.listos[k] ? 'Listo' : 'Toca Listo en tu celular'}</em></div>`; h = `${S.T ? `<h2 class="tit chico">${S.nr}</h2>` : ''}${c(m.a, 'a')}<div class="contra">VS</div>${c(m.b, 'b')}<p class="reglas">Uno elige dónde tira y el otro dónde se lanza. Si eligen el mismo lugar, es atajada.</p>`; }
+  else if (['turno', 'tiro', 'res'].includes(S.f)) {
+    const t = m.turno, tira = S.f === 'res' ? S.u.t : m[t], at = S.f === 'res' ? S.u.d : m[otro(t)], lt = lado(tira), la = otro(lt), pr = Object.values(S.pron), g = pr.filter(Boolean).length; h = marcador(m);
+    if (S.f === 'turno') h += `<div id="reloj"></div><div class="papeles"><div class="tira ${S.sel[lt] ? 'si' : ''}"><small>Tira</small><b>${esc(J(tira).n)}</b><span>${S.sel[lt] ? 'Listo' : 'Eligiendo'}</span></div><div class="ataja ${S.sel[la] ? 'si' : ''}"><small>Ataja</small><b>${esc(J(at).n)}</b><span>${S.sel[la] ? 'Listo' : 'Eligiendo'}</span></div></div>${pr.length ? `<p class="pron">El público: <b>${g}</b> ${g === 1 ? 'dice' : 'dicen'} gol, <b>${pr.length - g}</b> ${pr.length - g === 1 ? 'dice' : 'dicen'} atajada</p>` : ''}`;
+  } else if (S.f === 'fin') { const w = J(S.g), ps = J(m.a === S.g ? m.b : m.a), lw = lado(S.g); h = `<h2 class="ganador" style="--c:${pais(w.c).c[0]}">¡Gana ${esc(w.n)}!</h2><div class="res">${S.wo ? `${esc(ps.n)} se fue` : `${goles(m, lw)} a ${goles(m, otro(lw))}`}</div>${S.T ? '<p class="reglas">Pasa a la siguiente ronda</p>' : `<div class="bts">${btn('fin', 'Revancha', 'oro', 'rev')}${S.haySig ? btn('fin', `Sigue ${esc(J(S.cola.find((i) => i !== ps.id))?.n || 'la reta')}`, 'rosa', 'sig') : ''}${btn('fin', 'Menú', '', 'menu')}</div>${tarja(1)}`}`; }
+  else if (S.f === 'campeon') { const w = J(S.g); h = `<h2 class="ganador camp" style="--c:${pais(w.c).c[0]}">${esc(w.n)}<small>Campeón del torneo</small></h2><div class="bts">${btn('fin', 'Otro torneo', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`; }
+  pinta($('#ui'), h); pinta($('#panel'), panel ? panelCfg(S.cfg, { terminar: S.f !== 'sala' }) : ''); $('#panel').hidden = !panel; $('#red').hidden = abierto;
+}
+let sAnt = -1; function reloj() { const e = $('#reloj'); if (!e || S.f !== 'turno') { sAnt = -1; return; } const q = Math.max(0, S.lim - ahora()) / 1000 / lento, s = Math.ceil(q); if (s !== sAnt) { sAnt = s; e.innerHTML = `<b>${s}</b>`; e.className = s <= 3 ? 'urge' : ''; if (s <= 3 && s > 0) son.tic(s === 1); } e.style.setProperty('--q', q / S.cfg.seg); }
+
+/* ---------- arranque ---------- */
+export async function tele() {
+  document.body.className = 'tele'; document.body.innerHTML = `<canvas id="c"></canvas><div id="velo"></div><main id="ui"></main><div id="burbujas"></div><div id="gran"></div><button id="eng" data-a="ajustes" aria-label="Ajustes">${ICO.engrane}</button><div id="red" hidden>Conectando con los celulares…</div><div id="panel" hidden></div><div id="ini"><h1 class="logo">Jueguitos</h1><button class="bt oro" data-a="empezar" disabled>Cargando <span id="pc">0</span> %</button><p>Con sonido y en pantalla completa</p></div>`;
+  const rem = () => (document.documentElement.style.fontSize = Math.min(innerWidth / 160, innerHeight / 90) + 'px'); addEventListener('resize', rem); rem();
+  const v = trae('jgt'); if (v?.cod) { Object.assign(S, { cod: v.cod, jug: v.jug, orden: v.orden, cfg: { ...CFG0, ...v.cfg }, instr: v.instr }); delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); } else S.cod = nuevoCodigo();
+  enlace = location.origin + location.pathname.replace(/index\.html$/, ''); const q = location.search; S.qr = await qrcode.toString(enlace + (/local/.test(q) ? q : '') + '#' + S.cod, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#12063aff', light: '#ffffffff' } });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, x = b.dataset.v; if (a === 'empezar') return empezar(); if (a === 'ajustes') panel = !panel; if (a === 'cerrar') panel = false; if (a === 'cfg') return ponCfg(b.dataset.k, lee(b.dataset.k, x)); if (a === 'jugar') return jugar(x); if (a === 'fin') pedido = x; if (a === 'menu') return alMenu(); son.boton(); dibuja(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel) { panel = false; dibuja(); } if (e.key === 'Enter' && !empezado) empezar(); });
+  let tm; addEventListener('mousemove', () => { document.body.classList.remove('quieto'); clearTimeout(tm); tm = setTimeout(() => document.body.classList.add('quieto'), 3000); });
+  red = await conectar(S.cod, 'tele', recibe, (o) => { abierto = o; avisa(); dibuja(); }); window.JGT = { S, get E() { return E; }, red, son };
+  setInterval(() => { if (ahora() - ultimo > 1400) avisa(); }, 300); setInterval(reloj, 60);
+  let huella = ''; setInterval(() => { const h = vivos().map((i) => on(J(i))).join(); if (h !== huella) { huella = h; cambio(); } if (S.f === 'sala') for (const i of vivos()) if (ahora() - J(i).visto > 90000) saca(i); }, 1000);
+  try { await Promise.all([document.fonts.load('40px Anton'), document.fonts.load('italic 700 20px "Barlow Condensed"')]); await cargarElenco('elenco.pak', (p) => { const e = $('#pc'); if (e) e.textContent = Math.round(p * 95); }); E = new Estadio($('#c'), S.cfg.cal === 'auto' ? 'alta' : S.cfg.cal); } catch (e) { console.error(e); $('#ini').innerHTML = '<h1 class="logo">Jueguitos</h1><p>No se pudo abrir el estadio. Actualiza Chrome o prueba en otra computadora.</p>'; return; }
+  E.camara([0, 4.2, 15], [0, 4.4, 0], 0, 46); E.b.visible = false; E.correr(); const b = $('#ini button'); b.disabled = false; b.textContent = 'Empezar'; b.focus();
+  let baja = 0; setInterval(() => { const f = E.mediaFps(); if (S.cfg.cal !== 'auto' || document.hidden || !empezado) return; if (f < 36) { if (++baja >= 2 && E.q !== 'baja') { E.calidad(E.q === 'alta' ? 'media' : 'baja'); baja = 0; } } else baja = 0; }, 2500);
+}
+function empezar() { if (empezado || !E) return; empezado = true; son.vol(S.cfg.mus / 10, S.cfg.efe / 10); son.abrir(); son.boton(); if (!/local|ventana/.test(location.search)) document.documentElement.requestFullscreen?.().catch(() => {}); despierta(); $('#ini').remove(); limpiaSala(); }

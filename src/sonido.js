@@ -1,0 +1,25 @@
+// Música y efectos. Los archivos se cargan al empezar; los sonidos cortos de botones se generan aquí.
+export class Sonido {
+  constructor() { this.b = {}; this.vm = .6; this.ve = .8; this.pide = null; this.act = null; }
+  async abrir() {
+    if (this.c) { this.c.resume?.(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.c = new C(); this.c.resume?.();
+    const n = () => { const g = this.c.createGain(); g.connect(this.c.destination); return g; }; this.gm = n(); this.ge = n(); this.vol(this.vm, this.ve);
+    this.pub = this.c.createGain(); this.pub.gain.value = 0; this.pub.connect(this.ge);
+    const carga = async (k) => { try { this.b[k] = await this.c.decodeAudioData(await (await fetch(`s/${k}.mp3`)).arrayBuffer()); } catch {} };
+    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true);
+  }
+  vol(m, e) { this.vm = m; this.ve = e; if (this.c) { const t = this.c.currentTime; this.gm.gain.setTargetAtTime(m * m * .8, t, .05); this.ge.gain.setTargetAtTime(e * e * 1.2, t, .05); } }
+  musica(k) {
+    this.pide = k; if (!this.c || !this.b[k] || this.act?.k === k) return; const t = this.c.currentTime; if (this.act) { const a = this.act; a.g.gain.setTargetAtTime(0, t, .35); a.s.stop(t + 2); }
+    const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.b[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(k === 'partido' ? .55 : .8, t, .5); s.connect(g).connect(this.gm); s.start(); this.act = { k, s, g };
+  }
+  gente(v) { if (this.c) this.pub.gain.setTargetAtTime(v, this.c.currentTime, .4); }
+  toca(k, v = 1) { if (!this.c || !this.b[k]) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.b[k]; g.gain.value = v; s.connect(g).connect(this.ge); s.start(); }
+  tono(l, tipo = 'square', v = .12) { if (!this.c) return; const t0 = this.c.currentTime; for (const [f, d, t, f2] of l) { const o = this.c.createOscillator(), g = this.c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t0 + t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t + d); g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(v, t0 + t + .008); g.gain.exponentialRampToValueAtTime(.0005, t0 + t + d); o.connect(g).connect(this.ge); o.start(t0 + t); o.stop(t0 + t + d + .02); } }
+  entra() { this.tono([[523, .1, 0], [784, .16, .09]], 'triangle', .3); }
+  boton() { this.tono([[420, .09, 0, 760]], 'triangle', .28); }
+  tic(u) { this.tono([[u ? 1180 : 880, .06, 0]], 'square', .07); }
+  listo() { this.tono([[660, .07, 0], [990, .12, .06]], 'triangle', .26); }
+  zas() { if (!this.c) return; const n = this.c.sampleRate * .35, b = this.c.createBuffer(1, n, this.c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1); const s = this.c.createBufferSource(), f = this.c.createBiquadFilter(), g = this.c.createGain(), t = this.c.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3200, t + .22); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .1); g.gain.exponentialRampToValueAtTime(.001, t + .34); s.connect(f).connect(g).connect(this.ge); s.start(); }
+  fanfarria() { this.tono([[523, .16, 0], [523, .1, .17], [523, .1, .28], [659, .2, .4], [784, .2, .6], [1047, .7, .82], [784, .7, .82], [659, .7, .82]], 'sawtooth', .13); }
+}

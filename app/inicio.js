@@ -1,0 +1,1 @@
+var t=new URLSearchParams(location.search),h=t.has("movil")||location.hash.length>1||!t.has("tele")&&matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600;h?import("./movil-OCYHMNZ6.js").then(e=>e.movil()):import("./tele-CS2EJ7XE.js").then(e=>e.tele());

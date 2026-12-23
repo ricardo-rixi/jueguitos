@@ -1,0 +1,3 @@
+import {nuevoPartido,anotar,nuevoTorneo,avanzar,siguiente,nombreRonda,muerteSubita} from './src/partido.js';
+let mx=0;for(let n=2;n<=8;n++)for(let t=0;t<500;t++){const ids=[...Array(n)].map((_,i)=>'p'+i),T=nuevoTorneo(ids);let s,c=0;while(s=siguiente(T)){const m=nuevoPartido(s.a,s.b,t%2?3:5);let g,k=0;while(!(g=anotar(m,Math.random()<.8)))if(++k>400)throw 'inf';mx=Math.max(mx,k);if(m.r.a.length>m.tiros&&m.r.a.length!==m.r.b.length)throw 'dispar';avanzar(T,s.r,s.k,m[g]);c++}if(c!==n-1)throw n+' '+c;if(!T.rondas.at(-1)[0].g)throw 'nog'}
+const m=nuevoPartido('a','b',5);let g;for(const x of[1,0,1,0,1,0])g=anotar(m,x);console.log('3-0 tras 3:',g,'| torneos ok, tanda más larga',mx+1);

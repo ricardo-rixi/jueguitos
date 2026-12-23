@@ -1,0 +1,1 @@
+{ "name": "jueguitos", "private": true, "type": "module", "scripts": { "construir": "sh construir.sh", "prueba": "node prueba-reglas.mjs" }, "dependencies": { "three": "0.180.0", "qrcode": "^1.5.4" }, "devDependencies": { "esbuild": "^0.25.0" } }
