@@ -8,6 +8,7 @@ import { Sonido } from './sonido.js';
 import { CFG0, valida, panelCfg, lee } from './ajustes.js';
 import { ANIMALES, mazo, ronda } from './animales.js';
 import { Garra, COLORES } from './garra.js';
+import { Mesa, FRUTAS } from './campana.js';
 import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
 const MAX = 8, AUS = 8000, WO = 25000, BOT = 'bot', ahora = () => Date.now();
 const lento = +(new URLSearchParams(location.search).get('ritmo') || 1);
@@ -52,6 +53,8 @@ function accion(j, k, v) {
   else if (k === 'listo' && S.f === 'versus' && l) { S.listos[l] = 1; son.listo(); cambio(); }
   else if (k === 'listo' && S.f === 'intro' && S.F.js.includes(j.id)) { S.listos[j.id] = 1; son.listo(); cambio(); }
   else if (k === 'baja' && S.f === 'garra' && M && S.F.js.includes(j.id)) { const i = S.F.js.indexOf(j.id); if (v?.x >= 0 && v.x <= 1) M.mueve(i, +v.x); if (M.baja(i)) son.boton(); avisa(); }
+  else if (k === 'tira' && S.f === 'campana' && S.F.et === 'juega' && v?.n === S.F.M.n && S.F.M.turno === j.id) S.F.tirar = j.id;
+  else if (k === 'campana' && S.f === 'campana' && S.F.et === 'juega' && S.F.M.vivos.includes(j.id)) { S.F.tq[j.id] ??= { n: +v?.n || 0, ms: Math.max(120, Math.min(60000, +v?.ms || 60000)) }; }
   else if (k === 'toca' && S.f === 'pista' && v?.n === S.F.n && S.F.et === 'juega' && S.F.si.includes(v.a) && S.F.js.includes(j.id)) { S.F.tq[j.id] ??= { a: v.a, ms: Math.max(150, Math.min(60000, +v.ms || 60000)) }; }
   else if (k === 'mal' && S.f === 'pista' && v?.n === S.F.n) { S.F.mal[j.id] = (S.F.mal[j.id] || 0) + 1; son.tono([[190, .16, 0, 120]], 'square', .08); cambio(); }
   else if (k === 'pron' && S.f === 'turno' && !l && v?.tn === S.tn) { S.pron[j.id] = v.g ? 1 : 0; cambio(); }
@@ -76,7 +79,7 @@ const sigue = (r) => { if (S.run !== r) throw new Corte(); };
 function alMenu() { S.run++; limpiaSala(); }
 function limpiaSala() { S.f = 'sala'; S.m = S.T = S.u = S.g = S.camp = S.F = null; cierraGarra(); S.cola = []; S.listos = {}; S.sel = {}; S.lim = 0; delete S.jug[BOT]; for (const i of S.orden) if (J(i)?.fuera) delete S.jug[i]; S.orden = S.orden.filter((i) => J(i)); panel = false; E?.quitar(); E?.limpiarConfeti(); if (E) { E.b.visible = false; E.letrero('Jueguitos'); E.camara([0, 4.2, 15], [0, 4.4, 0], 1.2, 46); } son.musica('menu'); son.gente(.25); cambio(); }
 async function jugar(modo) {
-  if (S.f !== 'sala' || !E) return; const l = vivos().filter((i) => on(J(i))); if (!l.length || (modo === 'torneo' && l.length < 3) || !['torneo', 'penales', 'garra', 'pista'].includes(modo)) return;
+  if (S.f !== 'sala' || !E) return; const l = vivos().filter((i) => on(J(i))); if (!l.length || (modo === 'torneo' && l.length < 3) || !['torneo', 'penales', 'garra', 'pista', 'campana'].includes(modo)) return;
   const r = ++S.run; S.modo = modo; son.boton(); panel = false; try { modo === 'torneo' ? await torneo(l, r) : modo === 'penales' ? await reta(l, r) : await fiesta(modo, l, r); } catch (e) { if (!(e instanceof Corte)) { console.error(e); if (S.run === r) alMenu(); } }
 }
 function bot() { const u = new Set(vivos().map((i) => J(i).c)), pu = new Set(vivos().map((i) => J(i).p)); S.jug[BOT] = { id: BOT, bot: true, n: 'Robo', p: barajar(PERSONAJES.filter((x) => !pu.has(x.id)))[0].id, c: barajar(PAISES.filter((x) => !u.has(x.id)))[0].id }; return BOT; }
@@ -126,8 +129,8 @@ async function partido(a, b, r) {
 }
 const oscuro = (c) => c.find((h) => [1, 3, 5].reduce((n, i) => n + parseInt(h.slice(i, i + 2), 16), 0) < 430) || '#ff2f92';
 /* ---------- garra y encuentra ---------- */
-const NOMBRE = { garra: 'Garra de peluches', pista: 'Encuentra el personaje' }, META = { garra: 3, pista: 5 };
-const publico = (F) => ({ js: F.js, pts: F.pts, meta: F.meta, ...(F.modo === 'garra' ? { lib: F.js.map((_, i) => (M?.libre(i) ? 1 : 0)), msg: F.msg } : { n: F.n, et: F.et, ops: F.et === 'juega' || F.et === 'ya' ? F.ops : null, si: F.et === 'juega' || F.et === 'ya' ? F.si : null, gan: F.gan }), orden: F.orden });
+const NOMBRE = { garra: 'Garra de peluches', pista: 'Encuentra el personaje', campana: 'Campanazo' }, META = { garra: 3, pista: 5, campana: 0 };
+const publico = (F) => ({ mo: F.modo, js: F.js, pts: F.pts, meta: F.meta, ...(F.modo === 'campana' ? { msg: F.msg, et: F.et, ...(F.M ? { n: F.M.n, tu: F.M.turno, vi: F.M.vivos, mz: Object.fromEntries(F.js.map((i) => [i, F.M.mazo[i].length])) } : {}) } : F.modo === 'garra' ? { lib: F.js.map((_, i) => (M?.libre(i) ? 1 : 0)), msg: F.msg } : { n: F.n, et: F.et, ops: F.et === 'juega' || F.et === 'ya' ? F.ops : null, si: F.et === 'juega' || F.et === 'ya' ? F.si : null, gan: F.gan }), orden: F.orden });
 const fotos = {}, foto = (u) => (fotos[u] ||= new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = u; }));
 const precarga = (g) => Promise.all(Object.keys(ANIMALES).map((a) => foto(`p/${a}${g ? '' : '-m'}.webp`)));
 function cierraGarra() { M?.fin(); M = null; if (E) E.oculto = false; }
@@ -135,8 +138,8 @@ async function fiesta(modo, l, r) {
   for (;;) {
     if (l.length === 1) l = [l[0], bot()]; else delete S.jug[BOT];
     const F = S.F = { modo, js: l.slice(0, MAX), pts: Object.fromEntries(l.map((i) => [i, 0])), meta: META[modo], n: 0, et: '', msg: {}, mal: {}, tq: {} }; S.listos = {}; if (F.js.includes(BOT)) S.listos[BOT] = 1; S.g = null; S.f = 'intro'; S.lim = ahora() + 15000 * lento; E.quitar(); E.b.visible = false; E.limpiarConfeti(); E.oculto = true; son.musica(modo); son.gente(0); son.zas(); cambio();
-    await espera(() => F.js.every((i) => S.listos[i] || !on(J(i)) || J(i).fuera), 15000, r); await Promise.race([Promise.all([precarga(0), modo === 'pista' && precarga(1)]), pausa(9000, r)]); await pausa(400, r);
-    const w = modo === 'garra' ? await juegaGarra(F, r) : await juegaPista(F, r); await podio(F, w, r);
+    await espera(() => F.js.every((i) => S.listos[i] || !on(J(i)) || J(i).fuera), 15000, r); await Promise.race([modo === 'campana' ? precargaMesa() : Promise.all([precarga(0), modo === 'pista' && precarga(1)]), pausa(9000, r)]); await pausa(400, r);
+    const w = modo === 'garra' ? await juegaGarra(F, r) : modo === 'pista' ? await juegaPista(F, r) : await juegaCampana(F, r); await podio(F, w, r);
     pedido = null; await espera(() => pedido, 6e8, r); son.boton(); if (pedido !== 'rev') return alMenu(); l = vivos().filter((i) => on(J(i))); if (!l.length) return alMenu();
   }
 }
@@ -160,13 +163,41 @@ async function juegaPista(F, r) {
     const q = Object.entries(F.tq).sort((a, b) => a[1].ms - b[1].ms)[0]; F.et = 'ya'; S.lim = 0; F.gan = q ? { i: q[0], a: q[1].a } : null; if (q) { F.pts[q[0]]++; son.tono([[660, .1, 0], [880, .1, .09], [1320, .24, .18]], 'triangle', .3); } else son.tono([[300, .2, 0], [220, .35, .2]], 'triangle', .25); cambio(); await pausa(q ? 2900 : 3300, r); if (q && F.pts[q[0]] >= F.meta) return q[0];
   }
 }
+const precargaMesa = () => Promise.all([...Object.keys(FRUTAS).map((f) => foto(`p/f-${f}.webp`)), foto('p/campana.webp')]);
+async function juegaCampana(F, r) {
+  const M = F.M = new Mesa(F.js), di = (i, t, v) => { F.msg[i] = { n: (F.msg[i]?.n || 0) + 1, t, v }; }, fin = ahora() + 300000 * lento, cuenta = () => { for (const i of F.js) F.pts[i] = M.mazo[i].length; }; F.et = 'juega'; F.fin = fin; F.no5 = 0; cuenta(); S.f = 'campana'; S.lim = 0; cambio(); son.toca('silbato', .4); await pausa(900, r);
+  let desde = ahora(), nb = -1; const robo = () => { if (!F.js.includes(BOT) || !M.vivos.includes(BOT) || nb === M.n) return; const n = nb = M.n; if (M.turno === BOT) setTimeout(() => { if (S.run === r && F.et === 'juega' && M.n === n && M.turno === BOT) F.tirar = BOT; }, (1100 + Math.random() * 900) * lento); if (M.cinco() ? Math.random() < .85 : Math.random() < .015) { const ms = 1000 + Math.random() * 1900; setTimeout(() => { if (S.run === r && F.et === 'juega' && M.n === n) F.tq[BOT] ??= { n, ms }; }, ms * lento); } };
+  while (M.vivos.length > 1 && ahora() < fin && quedan(F).length) {
+    for (const i of [...M.vivos]) if (i !== BOT && faltan(i)) { M.saca(i); di(i, 'fuera'); } if (M.vivos.length < 2) break; F.tq = {}; F.tirar = null; robo(); cuenta(); cambio();
+    const t = M.turno, n0 = M.n; await espera(() => Object.keys(F.tq).length || (F.tirar === t && ahora() - desde > 750) || faltan(t), Math.max(60, desde + 5400 * lento - ahora()) / lento, r);
+    if (Object.keys(F.tq).length) {
+      await pausa(300, r); const q = Object.entries(F.tq).map(([i, x]) => ({ i, ms: x.ms, f: M.buena(x.n) })).filter((x) => M.vivos.includes(x.i)).sort((a, b) => a.ms - b.ms), c = q.find((x) => x.f) || q[0]; if (!c) continue; son.campana(); F.et = 'ya'; F.res = { i: c.i, f: c.f, c: M.enMesa(), k: 0 };
+      if (c.f) { gran(`¡5 ${FRUTAS[c.f]}!`, 'cinco'); for (const i of F.js) di(i, i === c.i ? 'gano' : 'otro', i === c.i ? F.res.c : J(c.i)?.n); cambio(); await pausa(1500, r); gran(''); F.res = { ...F.res, k: 1 }; son.zas(); cambio(); await pausa(750, r); M.gana(c.i); son.entra(); }
+      else { son.tono([[220, .25, .25], [160, .4, .5]], 'square', .12); gran('No había 5', 'no5'); const a = M.vivos.filter((i) => i !== c.i); const d = M.paga(c.i); F.res.c = d; di(c.i, 'mal', d); for (const i of a) di(i, 'regalo', J(c.i)?.n); cuenta(); cambio(); await pausa(1900, r); gran(''); }
+      if (S.run === r && !M.vivos.includes(c.i)) di(c.i, 'fuera'); F.res = null; F.et = 'juega'; desde = ahora(); cuenta(); cambio(); continue;
+    }
+    if (M.n === n0 && M.turno === t && M.vivos.includes(t)) { M.tira(t); son.carta(); if (!M.vivos.includes(t)) { di(t, 'fuera'); son.tono([[300, .2, .1], [200, .35, .3]], 'triangle', .2); } desde = ahora(); }
+  }
+  cuenta(); const o = [...M.vivos].sort((a, b) => M.mazo[b].length - M.mazo[a].length); F.rank = [...o, ...M.fuera.reverse()]; F.et = 'ya'; cambio(); await pausa(1100, r); return F.rank.find((i) => J(i) && !J(i).fuera) || F.rank[0];
+}
+function mesaBase(F) { const n = F.js.length; return `<div class="mesa m${n}"><div class="pano"></div>${F.js.map((i, k) => { const a = n === 2 ? (k ? 0 : Math.PI) : Math.PI / 2 + k / n * Math.PI * 2, x = 80 + Math.cos(a) * (n > 4 ? 60 : 54), y = 45.5 + Math.sin(a) * (n > 4 ? 30 : 28); return `<div class="silla" id="si${k}" style="left:${x.toFixed(1)}rem;top:${y.toFixed(1)}rem" data-x="${x}" data-y="${y}"><div class="pl"></div><div class="mz"></div><div class="ct"></div></div>`; }).join('')}<div class="cam"><img src="p/campana.webp" alt=""></div><div class="dicho"></div><div class="crono"></div></div>`; }
+function mesaViva() {
+  const F = S.F, M = F.M, me = $('.mesa'); if (!M || !me) return; const R = F.res, g = R && R.k ? $('#si' + F.js.indexOf(R.i)) : null;
+  F.js.forEach((i, k) => {
+    const s = $('#si' + k), j = J(i), v = M.vivos.includes(i), tu = F.et === 'juega' && v && M.turno === i && M.vivos.length > 1, c = M.encima(i), n = M.mazo[i].length; s.className = `silla ${v ? '' : 'muerta'} ${tu ? 'tu' : ''} ${R?.i === i ? (R.f ? 'bien' : 'mala') : ''}`;
+    pinta($('.pl', s), `<img src="${cara(j?.p || 'leon', R?.i === i ? (R.f ? 'alegre' : 'triste') : v ? 'neutral' : 'triste')}" alt=""><b>${esc(j?.n)}</b><em>${v ? n : 'Fuera'}</em>${tu ? `<i class="cu" data-n="${M.n}" style="animation-duration:${5 * lento}s"></i>` : ''}`);
+    pinta($('.mz', s), n ? `<div class="do" style="--g:${Math.min(10, Math.ceil(n / 3))}"></div>` : ''); const ct = $('.ct', s); pinta(ct, c ? `<div class="cf" data-q="${M.pila[i].length}"><div class="fr f${c.n}">${`<img src="p/f-${c.f}.webp" alt="">`.repeat(c.n)}</div></div>` : ''); ct.classList.toggle('es', !!(R?.f && c?.f === R.f)); ct.classList.toggle('va', !!g); if (g) { ct.style.setProperty('--dx', g.dataset.x - s.dataset.x + 'rem'); ct.style.setProperty('--dy', g.dataset.y - s.dataset.y + 'rem'); }
+  });
+  $('.cam').classList.toggle('suena', F.et === 'ya' && !!R); pinta($('.dicho'), R ? `<span class="${R.f ? '' : 'malo'}">${esc(J(R.i)?.n)} ${R.f ? `se lleva ${R.c} cartas` : `paga ${R.c} ${R.c === 1 ? 'carta' : 'cartas'}`}</span>` : '');
+}
 async function podio(F, w, r) {
-  const o = [w, ...mejor(F).filter((i) => i !== w)].filter((i) => J(i)); F.orden = o; S.g = w; S.f = 'podio'; S.lim = 0; cierraGarra(); const c = J(w), t = o.slice(0, 3); E.letrero(`${pais(c.c).n} gana`); E.vitrina(t.map(J), 0); [[-1.1, 5.4], [-4, 4.2], [1.7, 4.2]].forEach(([x, z], i) => E.actores[i]?.g.position.set(x, 0, z)); E.actores.forEach((a, i) => { a.g.rotation.y = 0; if (i) { a.clip('idle'); a.cara('neutral'); } }); E.camara([-.8, 1.7, 13.6], [0, 1.9, 4.5], 0, 36); E.camara([.6, 2.1, 12.8], [0, 1.9, 4.5], 7, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.toca('gol', .6); son.musica('menu'); cambio(); await pausa(1200, r);
+  const o = [w, ...(F.rank || mejor(F)).filter((i) => i !== w)].filter((i) => J(i)); F.orden = o; S.g = w; S.f = 'podio'; S.lim = 0; cierraGarra(); const c = J(w), t = o.slice(0, 3); E.letrero(`${pais(c.c).n} gana`); E.vitrina(t.map(J), 0); [[-1.1, 5.4], [-4, 4.2], [1.7, 4.2]].forEach(([x, z], i) => E.actores[i]?.g.position.set(x, 0, z)); E.actores.forEach((a, i) => { a.g.rotation.y = 0; if (i) { a.clip('idle'); a.cara('neutral'); } }); E.camara([-.8, 1.7, 13.6], [0, 1.9, 4.5], 0, 36); E.camara([.6, 2.1, 12.8], [0, 1.9, 4.5], 7, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.toca('gol', .6); son.musica('menu'); cambio(); await pausa(1200, r);
 }
 const tablero = (F) => `<div class="puntos p${F.js.length}">${F.js.map((i, k) => { const j = J(i), c = F.modo === 'garra' ? COLORES[k][1] : pais(j.c).c[0]; return `<div class="pt ${on(j) && !j.fuera ? '' : 'off'} ${F.gan?.i === i ? 'gana' : ''} ${F.mal[i] && F.et === 'juega' ? 'mal' : ''}" style="--c:${c}"><img src="${cara(j.p, F.gan?.i === i ? 'alegre' : 'neutral')}" alt=""><b>${esc(j.n)}</b><div>${Array.from({ length: F.meta }, (_, q) => `<i class="${q < F.pts[i] ? 'g' : ''}">${F.pre?.[i][q] ? `<img src="p/${F.pre[i][q]}-m.webp" alt="">` : ''}</i>`).join('')}</div></div>`; }).join('')}</div>`;
-const REGLAS = { garra: ['Desliza el dedo para mover tu garra y toca Bajar.', 'Agarra solo peluches con el borde de tu color. Si no quedas bien al centro, se caen.', 'Gana el primero con 3.'], pista: ['Aquí sale una pista. En tu celular salen 12 animales.', 'Toca uno que cumpla la pista antes que los demás. Si fallas, esperas 2 segundos.', 'Gana el primero con 5.'] };
+const REGLAS = { garra: ['Desliza el dedo para mover tu garra y toca Bajar.', 'Agarra solo peluches con el borde de tu color. Si no quedas bien al centro, se caen.', 'Gana el primero con 3.'], pista: ['Aquí sale una pista. En tu celular salen 12 animales.', 'Toca uno que cumpla la pista antes que los demás. Si fallas, esperas 2 segundos.', 'Gana el primero con 5.'], campana: ['En tu turno tiras una carta. Tapa la que tenías antes.', 'Si en la mesa se ven exactamente 5 de una fruta, toca la campana. El primero se lleva todo.', 'Si tocas y no había 5, das una carta a cada quien. Sin cartas quedas fuera.'] };
 function fiestaHtml() {
   const F = S.F; if (S.f === 'intro') return `<h2 class="ganador intro">${NOMBRE[F.modo]}</h2><ol class="pasos">${REGLAS[F.modo].map((x) => `<li>${x}</li>`).join('')}</ol><div class="listos">${F.js.map((i, k) => `<div class="${S.listos[i] ? 'si' : ''}" style="--c:${F.modo === 'garra' ? COLORES[k][1] : pais(J(i).c).c[0]}"><img src="${cara(J(i).p, S.listos[i] ? 'alegre' : 'neutral')}" alt=""><b>${esc(J(i).n)}</b><span>${S.listos[i] ? 'Listo' : 'Toca Listo'}</span></div>`).join('')}</div>`;
+  if (S.f === 'campana') return mesaBase(F);
   if (S.f === 'garra') return tablero(F) + (S.lim ? '' : '<p class="reglas des">Empate. El siguiente peluche gana</p>');
   if (S.f === 'pista') { const g = F.gan; return `${tablero(F)}${F.et === 'lista' ? `<div class="ronda1">Ronda ${F.n}</div>` : F.et === 'juega' ? `<div id="reloj"></div><div class="pista"><span>${esc(F.txt)}</span></div><p class="reglas">Toca el animal en tu celular</p>` : `<div class="pista arriba"><span>${esc(F.txt)}</span></div><div class="retrato"><img src="p/${g ? g.a : F.si[0]}.webp" alt=""></div><div class="hallado"><b>${ANIMALES[g ? g.a : F.si[0]]}</b><span>${g ? `Punto para ${esc(J(g.i).n)}` : 'Se acabó el tiempo'}</span></div>`}`; }
   return `<h2 class="ganador" style="--c:${pais(J(S.g).c).c[0]}">¡Gana ${esc(J(S.g).n)}!</h2><ol class="lugares">${F.orden.filter((i) => J(i)).map((i) => `<li><b>${esc(J(i).n)}</b><span>${F.pts[i]}</span></li>`).join('')}</ol><div class="bts">${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`;
@@ -189,8 +220,8 @@ function dibuja() {
   if (!empezado) return; document.body.dataset.f = S.f; const l = vivos(), m = S.m; let h = '';
   if (S.f === 'sala') {
     const jefe = J(anfitrion()), lt = l.filter((i) => on(J(i))).length >= 3;
-    h = `<h1 class="logo">Jueguitos</h1><div class="cartas"><button data-a="jugar" data-v="torneo" class="carta torneo ${lt ? '' : 'no'}">${ICO.copa}<span>Torneo</span><small>${lt ? `${l.length} jugadores` : 'Desde 3 jugadores'}</small></button><button data-a="jugar" data-v="penales" class="carta penales ${l.length ? '' : 'no'}"><img src="i/portada.webp" alt=""><span>Penales</span></button><div class="mas"><button data-a="jugar" data-v="garra" class="jgarra ${l.length ? '' : 'no'}"><img src="p/panda-m.webp" alt=""><span>Garra de peluches</span></button><button data-a="jugar" data-v="pista" class="jpista ${l.length ? '' : 'no'}"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje</span></button></div></div><p class="aviso">${jefe ? `<b>${esc(jefe.n)}</b> elige el juego en su celular` : 'Esperando al primer jugador'}</p><div class="base">${tarja()}<div class="fichas">${Array.from({ length: MAX }, (_, i) => (l[i] ? ficha(J(l[i]), l[i] === anfitrion() ? 'jefe' : '') : '<div class="ficha vacia"></div>')).join('')}</div></div>`;
-  } else if (S.F && ['intro', 'garra', 'pista', 'podio'].includes(S.f)) h = fiestaHtml();
+    h = `<h1 class="logo">Jueguitos</h1><div class="cartas"><button data-a="jugar" data-v="torneo" class="carta torneo ${lt ? '' : 'no'}">${ICO.copa}<span>Torneo</span><small>${lt ? `${l.length} jugadores` : 'Desde 3 jugadores'}</small></button><button data-a="jugar" data-v="penales" class="carta penales ${l.length ? '' : 'no'}"><img src="i/portada.webp" alt=""><span>Penales</span></button><div class="mas"><button data-a="jugar" data-v="garra" class="jgarra ${l.length ? '' : 'no'}"><img src="p/panda-m.webp" alt=""><span>Garra de peluches</span></button><button data-a="jugar" data-v="pista" class="jpista ${l.length ? '' : 'no'}"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje</span></button><button data-a="jugar" data-v="campana" class="jcamp ${l.length ? '' : 'no'}"><img src="p/campana.webp" alt=""><span>Campanazo</span></button></div></div><p class="aviso">${jefe ? `<b>${esc(jefe.n)}</b> elige el juego en su celular` : 'Esperando al primer jugador'}</p><div class="base">${tarja()}<div class="fichas">${Array.from({ length: MAX }, (_, i) => (l[i] ? ficha(J(l[i]), l[i] === anfitrion() ? 'jefe' : '') : '<div class="ficha vacia"></div>')).join('')}</div></div>`;
+  } else if (S.F && ['intro', 'garra', 'pista', 'campana', 'podio'].includes(S.f)) h = fiestaHtml();
   else if (S.f === 'llave') { const s = S.prox; h = `<h2 class="tit">${S.nr}</h2><p class="sub">Siguen <b>${esc(J(s.a).n)}</b> y <b>${esc(J(s.b).n)}</b></p>${llave(S.T)}${tarja(1)}`; }
   else if (S.f === 'versus') { const c = (x, k) => `<div class="vs ${k}" style="--c:${pais(J(x).c).c[0]}"><b>${esc(J(x).n)}</b><span>${bandera(J(x).c)}${pais(J(x).c).n}</span><em class="${S.listos[k] ? 'si' : ''}">${S.listos[k] ? 'Listo' : 'Toca Listo en tu celular'}</em></div>`; h = `${S.T ? `<h2 class="tit chico">${S.nr}</h2>` : ''}${c(m.a, 'a')}<div class="contra">VS</div>${c(m.b, 'b')}<p class="reglas">Uno elige dónde tira y el otro dónde se lanza. Si eligen el mismo lugar, es atajada.</p>`; }
   else if (['turno', 'tiro', 'res'].includes(S.f)) {
@@ -198,9 +229,9 @@ function dibuja() {
     if (S.f === 'turno') h += `<div id="reloj"></div><div class="papeles"><div class="tira ${S.sel[lt] ? 'si' : ''}"><small>Tira</small><b>${esc(J(tira).n)}</b><span>${S.sel[lt] ? 'Listo' : 'Eligiendo'}</span></div><div class="ataja ${S.sel[la] ? 'si' : ''}"><small>Ataja</small><b>${esc(J(at).n)}</b><span>${S.sel[la] ? 'Listo' : 'Eligiendo'}</span></div></div>${pr.length ? `<p class="pron">El público: <b>${g}</b> ${g === 1 ? 'dice' : 'dicen'} gol, <b>${pr.length - g}</b> ${pr.length - g === 1 ? 'dice' : 'dicen'} atajada</p>` : ''}`;
   } else if (S.f === 'fin') { const w = J(S.g), ps = J(m.a === S.g ? m.b : m.a), lw = lado(S.g); h = `<h2 class="ganador" style="--c:${pais(w.c).c[0]}">¡Gana ${esc(w.n)}!</h2><div class="res">${S.wo ? `${esc(ps.n)} se fue` : `${goles(m, lw)} a ${goles(m, otro(lw))}`}</div>${S.T ? '<p class="reglas">Pasa a la siguiente ronda</p>' : `<div class="bts">${btn('fin', 'Revancha', 'oro', 'rev')}${S.haySig ? btn('fin', `Sigue ${esc(J(S.cola.find((i) => i !== ps.id))?.n || 'la reta')}`, 'rosa', 'sig') : ''}${btn('fin', 'Menú', '', 'menu')}</div>${tarja(1)}`}`; }
   else if (S.f === 'campeon') { const w = J(S.g); h = `<h2 class="ganador camp" style="--c:${pais(w.c).c[0]}">${esc(w.n)}<small>Campeón del torneo</small></h2><div class="bts">${btn('fin', 'Otro torneo', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`; }
-  pinta($('#ui'), h); pinta($('#panel'), panel ? panelCfg(S.cfg, { terminar: S.f !== 'sala' }) : ''); $('#panel').hidden = !panel; $('#red').hidden = abierto;
+  pinta($('#ui'), h); if (S.f === 'campana') mesaViva(); pinta($('#panel'), panel ? panelCfg(S.cfg, { terminar: S.f !== 'sala' }) : ''); $('#panel').hidden = !panel; $('#red').hidden = abierto;
 }
-let sAnt = -1; function reloj() { const e = $('#reloj'); if (!e || (S.f !== 'turno' && S.f !== 'pista')) { sAnt = -1; return; } const q = Math.max(0, S.lim - ahora()) / 1000 / lento, s = Math.ceil(q); if (s !== sAnt) { sAnt = s; e.innerHTML = `<b>${s}</b>`; e.className = s <= 3 ? 'urge' : ''; if (s <= 3 && s > 0) son.tic(s === 1); } e.style.setProperty('--q', q / (S.f === 'pista' ? 12 : S.cfg.seg)); }
+let sAnt = -1; function reloj() { const cr = $('.crono'); if (cr && S.F?.fin) { const q = Math.max(0, Math.ceil((S.F.fin - ahora()) / 1000)); pinta(cr, `${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`); } const e = $('#reloj'); if (!e || (S.f !== 'turno' && S.f !== 'pista')) { sAnt = -1; return; } const q = Math.max(0, S.lim - ahora()) / 1000 / lento, s = Math.ceil(q); if (s !== sAnt) { sAnt = s; e.innerHTML = `<b>${s}</b>`; e.className = s <= 3 ? 'urge' : ''; if (s <= 3 && s > 0) son.tic(s === 1); } e.style.setProperty('--q', q / (S.f === 'pista' ? 12 : S.cfg.seg)); }
 
 /* ---------- arranque ---------- */
 export async function tele() {

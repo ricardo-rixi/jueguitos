@@ -21,7 +21,7 @@ function recibe(d) {
   if (dentro && !edita) { const m = mio(); if (m) { vuelve = false; if (m.c !== yo.c && st.f === 'sala') { yo.c = m.c; guarda(); } entrado = true; } else if (entrado && d.sac?.includes(yo.id)) { entrado = false; dentro = false; edita = true; fuera = true; } }
   dibuja();
 }
-let gx = .5, gt = 0, gm = 0, gAviso = '', gHasta = 0, eN = 0, eT = 0, eBlo = 0, eMal = [], eYa = 0, eOps = [], cargadas = false; const enF = () => (st?.F ? st.F.js.indexOf(yo.id) : -1);
+let gx = .5, gt = 0, gm = 0, gAviso = '', gHasta = 0, eN = 0, eT = 0, eBlo = 0, eMal = [], eYa = 0, eOps = [], cargadas = false, cN = -1, cE = '', cT = 0, cToco = 0, gBien = ''; const enF = () => (st?.F ? st.F.js.indexOf(yo.id) : -1);
 let entrado = false, fuera = false, auto = true;
 const ladoMio = () => (st?.m ? (st.m.a === yo.id ? 'a' : st.m.b === yo.id ? 'b' : null) : null), gano = () => (st.u?.gol ? st.u.t === yo.id : st.u?.d === yo.id);
 
@@ -49,7 +49,7 @@ function vista() {
   const f = st.f, l = ladoMio(), jefe = st.h === yo.id, m = st.m, me = mio(), h = J(st.h);
   if (f === 'sala') {
     if (!jefe) return mensaje('Estás dentro', `${esc(h?.n)} está eligiendo el juego`, img(me)) + caras() + `<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
-    const v = st.js.filter((j) => j.o).length; return `<section class="elige"><h1>Elige el juego</h1><button data-a="jugar" data-v="penales" class="jg pen"><img src="i/portada.webp" alt=""><span>Penales<small>${v === 1 ? 'Contra Robo, mientras llega alguien' : v === 2 ? 'Uno contra uno' : 'El que gana se queda'}</small></span></button><button data-a="jugar" data-v="torneo" class="jg tor ${v < 3 ? 'no' : ''}" ${v < 3 ? 'disabled' : ''}>${ICO.copa}<span>Torneo<small>${v < 3 ? 'Desde 3 jugadores' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="garra" class="jg gar"><img src="p/panda-m.webp" alt=""><span>Garra de peluches<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="pista" class="jg pis"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje<small>De 1 a 8, todos a la vez</small></span></button></section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
+    const v = st.js.filter((j) => j.o).length; return `<section class="elige"><h1>Elige el juego</h1><button data-a="jugar" data-v="penales" class="jg pen"><img src="i/portada.webp" alt=""><span>Penales<small>${v === 1 ? 'Contra Robo, mientras llega alguien' : v === 2 ? 'Uno contra uno' : 'El que gana se queda'}</small></span></button><button data-a="jugar" data-v="torneo" class="jg tor ${v < 3 ? 'no' : ''}" ${v < 3 ? 'disabled' : ''}>${ICO.copa}<span>Torneo<small>${v < 3 ? 'Desde 3 jugadores' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="garra" class="jg gar"><img src="p/panda-m.webp" alt=""><span>Garra de peluches<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="pista" class="jg pis"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="campana" class="jg cpz"><img src="p/campana.webp" alt=""><span>Campanazo<small>Cartas, de 1 a 8</small></span></button></section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
   }
   if (f === 'llave') return mensaje(esc(st.T.n), turnoTorneo(), img(me)) + (jefe ? `<footer>${btn('seguir', 'Continuar', 'oro')}</footer>` : caras());
   if (f === 'versus' && l) { const o = J(l === 'a' ? m.b : m.a), k = st.ls.includes(l); return mensaje(`Contra ${esc(o?.n)}`, k ? 'Mira la laptop' : 'Son ' + m.ti + ' tiros cada uno. Elige un lugar de la portería y confirma. Al portero le toca adivinar.', img(me)) + `<footer>${btn('listo', 'Listo', 'oro ' + (k ? 'no' : ''))}</footer>`; }
@@ -64,16 +64,22 @@ function vista() {
 }
 function fiestaMsg(d) {
   const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
-  if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; gAviso = ''; eN = 0; }
+  if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; cN = -1; gHasta = 0; gAviso = ''; eN = 0; }
   const m = F.msg?.[yo.id]; if (d.f === 'garra' && m && m.n !== gm) { gm = m.n; gAviso = { punto: '¡Lo tienes!', cae: 'Se te cayó', nada: 'No agarraste nada', ajeno: 'Ese no es de tu color' }[m.t]; gHasta = ahora() + 2200; vibra(m.t === 'punto' ? [60, 40, 60, 40, 140] : 120); }
+  if (d.f === 'campana') {
+    if (m && m.n !== gm) { gm = m.n; const u = (v) => `${v} ${v === 1 ? 'carta' : 'cartas'}`; gAviso = { gano: `¡Te llevas ${u(m.v)}!`, otro: `${m.v} se llevó todo`, mal: `Tocaste mal. Pagas ${u(m.v)}`, regalo: `${m.v} te dio una carta`, fuera: '' }[m.t]; gBien = m.t === 'gano' ? 'ok' : m.t === 'mal' ? 'na' : ''; gHasta = ahora() + 2600; if (m.t !== 'regalo') vibra(m.t === 'gano' ? [60, 40, 60, 40, 200] : m.t === 'mal' ? 400 : 90); }
+    if (F.n !== cN || F.et !== cE) { if (F.n !== cN) cT = performance.now(); if (F.et === 'juega' && F.tu === yo.id && (F.n !== cN || cE !== 'juega')) vibra(50); cN = F.n; cE = F.et; cToco = 0; }
+  }
   if (d.f === 'pista' && F.et === 'juega' && F.n !== eN) { eN = F.n; eT = performance.now(); eBlo = 0; eMal = []; eYa = 0; eOps = [...F.ops].sort(() => Math.random() - .5); vibra(40); }
   if (d.f === 'pista' && F.et === 'ya' && F.gan?.i === yo.id && eYa !== -F.n) { eYa = -F.n; vibra([60, 40, 160]); }
 }
 function fiestaVista(me) {
   const F = st.F, k = enF(), f = st.f, jefe = st.h === yo.id, col = k >= 0 ? COLORES[k] : null;
   if (k < 0) return mensaje('Mira la laptop', 'Entras en la próxima', img(me)) + caras();
-  if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.meta === 3 ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
+  if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.mo === 'campana' ? mensaje('Campanazo', 'Mira la mesa en la laptop. Si hay exactamente 5 de una fruta, toca la campana', 'p/campana.webp') : F.mo === 'garra' ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
   if (f === 'garra') return `<section class="cgarra" style="--c:${col[1]}"><div class="cab"><h1>${col[0]}</h1><strong id="gpt"></strong></div><p id="gav"></p><div id="riel"><div class="guia"></div><div id="gar">${ICO.garra}</div><span>Desliza el dedo</span></div><button id="bajar" data-a="bajar" class="bt oro">Bajar</button></section>`;
+  if (f === 'campana') { const v = F.vi?.includes(yo.id), t = v && F.tu === yo.id && F.et === 'juega', av = ahora() < gHasta && gAviso; if (!v) return mensaje('Quedaste fuera', av || 'Anima a los demás', img(me, 't')) + caras();
+    return `<section class="ccam"><p class="${av ? gBien : ''}">${av || (t ? 'Te toca tirar' : `Tira ${esc(J(F.tu)?.n)}`)}</p><button id="campana" class="${F.et !== 'juega' || cToco ? 'esp' : ''}" aria-label="Tocar la campana"><img src="p/campana.webp" alt="" draggable="false"></button><div class="qued"><strong>${F.mz?.[yo.id] ?? 0}</strong> ${F.mz?.[yo.id] === 1 ? 'carta' : 'cartas'}</div>${btn('tira', 'Tirar carta', 'oro ' + (t && !pend.some((x) => x.k === 'tira') ? 'late' : 'no'))}</section>`; }
   if (f === 'pista') { if (F.et === 'lista') return mensaje(`Ronda ${F.n}`, `Llevas ${F.pts[yo.id]} de ${F.meta}`); const ya = F.et === 'ya', g = F.gan; return `<section class="cpista"><p class="${ya ? (g?.i === yo.id ? 'ok' : 'na') : ''}">${ya ? (g?.i === yo.id ? '¡Punto para ti!' : g ? `Ganó ${esc(J(g.i)?.n)}` : 'Se acabó el tiempo') : eBlo > ahora() ? 'Fallaste. Espera' : eYa > 0 ? 'Enviado' : 'Toca el correcto'}</p><div class="doce ${!ya && eBlo > ahora() ? 'esp' : ''}">${eOps.map((a) => `<button data-a="toca" data-v="${a}" class="${eMal.includes(a) ? 'x' : ''} ${ya && F.si.includes(a) ? 'si' : ''} ${ya && !F.si.includes(a) ? 'gris' : ''}" aria-label="${ANIMALES[a]}"><img src="p/${a}-m.webp" alt="" draggable="false"><span>${ANIMALES[a]}</span></button>`).join('')}</div></section>`; }
   const g = st.g === yo.id, lug = (F.orden || []).indexOf(yo.id) + 1; return mensaje(g ? '¡Ganaste!' : 'Perdiste', g ? '' : `Quedaste en lugar ${lug}`, img(me, g ? 'f' : 't'), g ? 'bien' : 'mal') + (jefe ? `<footer>${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : caras());
 }
@@ -100,6 +106,7 @@ function toque(a, v, b) {
   if (a === 'listo' || a === 'seguir') manda(a); if (a === 'jugar' || a === 'fin') manda(a, v);
   if (a === 'bajar' && !b.classList.contains('no')) { clearTimeout(desliza.t); manda('baja', { x: +gx.toFixed(4) }); vibra(40); garraViva(); }
   if (a === 'toca') elige(v);
+  if (a === 'tira' && !b.classList.contains('no')) { manda('tira', { n: st.F.n }); vibra(25); dibuja(); }
   if (a === 'pron') { prn = st.tn; manda('pron', { tn: st.tn, g: +v }); dibuja(); }
   if (a === 'cara') { red?.enviar({ t: 'r', id: yo.id, e: v }); vibra(10); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); }
   if (a === 'ajustes') { panel = !panel; conf = null; dibuja(); } if (a === 'cerrar') { panel = false; dibuja(); } if (a === 'vib') { yo.vib = !yo.vib; guarda(); vibra(40); dibuja(); }
@@ -115,7 +122,7 @@ function elige(a) {
 export async function movil() {
   document.body.className = 'movil'; document.body.innerHTML = `<main id="ui"></main><button id="eng" data-a="ajustes" aria-label="Ajustes" hidden>${ICO.engrane}</button><div id="red" hidden></div><div id="panel" hidden></div>`;
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) toque(b.dataset.a, b.dataset.v, b); }); document.addEventListener('input', (e) => { if (e.target.id === 'nom') { yo.n = e.target.value; e.target.classList.remove('falta'); } if (e.target.id === 'cod') e.target.value = limpiarCodigo(e.target.value); });
-  let ag = false; addEventListener('pointerdown', (e) => { if (e.target.closest?.('#riel')) { ag = true; desliza(e); } }); addEventListener('pointermove', (e) => { if (ag) desliza(e); }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { ag = false; });
+  let ag = false; addEventListener('pointerdown', (e) => { if (e.target.closest?.('#campana') && st?.F?.et === 'juega' && !cToco) { cToco = 1; manda('campana', { n: st.F.n, ms: Math.round(performance.now() - cT) }); vibra(60); dibuja(); setTimeout(() => { cToco = 0; dibuja(); }, 1600); } if (e.target.closest?.('#riel')) { ag = true; desliza(e); } }); addEventListener('pointermove', (e) => { if (ag) desliza(e); }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { ag = false; });
   addEventListener('hashchange', () => { if (limpiarCodigo(location.hash) !== cod) location.reload(); }); if (location.hash) cod = limpiarCodigo(location.hash.slice(1)); if (cod.length !== 6) cod = '';
   dibuja(); if (!cod) return; red = await conectar(cod, 'movil', recibe, (o) => { if (o) { red?.enviar({ t: 'v', id: yo.id }); setTimeout(() => { red?.enviar({ t: 'v', id: yo.id }); saludo(); }, 250); } }); window.JGM = { yo, get st() { return st; }, red };
   setInterval(saludo, 2500); setInterval(() => { if (pend.length) red.enviar(pend[0]); }, 600); setInterval(reloj, 100); setInterval(dibuja, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) saludo(); });
