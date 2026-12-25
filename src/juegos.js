@@ -7,6 +7,7 @@ export const JUEGOS = [
   { id: 'casa', n: 'Impostor: Cuida al Hámster', im: 'h/h-feliz.webp', c: '#d9571a', min: 2 },
   { id: 'escon', n: 'Escondidas', im: 'h/1f50e.webp', c: '#2f8f1f', min: 2 },
   { id: 'globo', n: 'Infla el globo', im: 'g/rosa.webp', c: '#2b6fe0', min: 2 },
+  { id: 'dibuja', n: 'Dibuja y adivina', im: 'h/1f3a8.webp', c: '#c2247f', min: 2 },
   { id: 'esquiva', n: '¡Esquiva!', im: 'p/equis.webp', c: '#12063a', min: 1 },
 ];
 export const juego = (id) => JUEGOS.find((j) => j.id === id);

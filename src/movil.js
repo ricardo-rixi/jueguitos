@@ -1,6 +1,8 @@
 import { PERSONAJES, PAISES, ZONAS, bandera, pais } from './datos.js';
 import { ANIMALES } from './animales.js';
 import { COLORES } from './garra.js';
+import { corrige, limpia } from './dibujos.js';
+import { trazos, COLORES_D } from './lienzo.js';
 import { JUEGOS, juego } from './juegos.js';
 import { LUGARES } from './escondidas.js';
 import { MISIONES, RONDAS } from './impostor.js';
@@ -69,7 +71,7 @@ function vista() {
   return m ? espectador() : mensaje('Mira la laptop', '', img(me));
 }
 function fiestaMsg(d) {
-  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
+  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } if (d.F.mo === 'dibuja') return dibuMsg(d); libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
   if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; cN = -1; gHasta = 0; gAviso = ''; eN = 0; }
   const m = F.msg?.[yo.id]; if (d.f === 'garra' && m && m.n !== gm) { gm = m.n; gAviso = { punto: '¡Lo tienes!', cae: 'Se te cayó', nada: 'No agarraste nada', ajeno: 'Ese no es de tu color' }[m.t]; gHasta = ahora() + 2200; vibra(m.t === 'punto' ? [60, 40, 60, 40, 140] : 120); }
   if (d.f === 'campana') {
@@ -79,6 +81,33 @@ function fiestaMsg(d) {
   if (d.f === 'pista' && F.et === 'juega' && F.n !== eN) { eN = F.n; eT = performance.now(); eBlo = 0; eMal = []; eYa = 0; eOps = [...F.ops].sort(() => Math.random() - .5); vibra(40); }
   if (d.f === 'pista' && F.et === 'ya' && F.gan?.i === yo.id && eYa !== -F.n) { eYa = -F.n; vibra([60, 40, 160]); }
 }
+/* ---------- dibuja y adivina ---------- */
+let dt = [], dc = COLORES_D[0], dk = 0, dv = 0, dOn = false, dEnv = 0, dProp = null, dMis = [], dE = '';
+function dibuMsg(d) {
+  const F = d.F; libre = false; if (!F.r) { dk = 0; return; } if (F.r !== dk) { dk = F.r; dt = []; dv = 0; dOn = false; dProp = null; dMis = []; dc = COLORES_D[0]; } const e = F.et + F.r; if (e !== dE && d.f === 'dibuja') { dE = e; if (F.et === 'dibuja') vibra(F.dib === yo.id ? [70, 50, 70] : 45); if (F.et === 'adivina' && F.dib === yo.id) { dOn = false; manda('dib', { k: dk, t: dt }); } if (F.et === 'fin' && (F.gano === yo.id || (F.gano && F.dib === yo.id))) vibra([60, 40, 60, 40, 200]); }
+}
+const mandaTrazo = () => { const i = dt.length - 1, t = dt[i]; if (!t) red?.enviar({ t: 'x', id: yo.id, k: dk, n: 0, i: 0, p: [] }); else { const f = Math.max(0, dv - 8); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i, c: t[0], w: t[1], f, p: t[2].slice(f, f + 800) }); dv = Math.min(t[2].length, f + 800); } dEnv = ahora(); };
+setInterval(() => { if (st?.f === 'dibuja' && st.F?.dib === yo.id && dt.length && (dt.at(-1)[2].length !== dv)) mandaTrazo(); }, 85);
+const pintaMio = () => { const c = $('#mpiz'); if (!c) return; const w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && c.width !== w) { c.width = w; c.height = Math.round(w * 1.1); } trazos(c, dt); };
+function lapiz(e, f) {
+  const c = $('#mpiz'); if (!c || st?.F?.et !== 'dibuja') { dOn = false; return; } const b = c.getBoundingClientRect(), x = Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 1000), y = Math.round(Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) * 1100);
+  if (f === 'abajo') { if (dt.length >= 200) return; dOn = true; if (dt.length && dt.at(-1)[2].length !== dv) mandaTrazo(); dt.push([dc, 16, [x, y]]); dv = 0; } else if (dOn) { const p = dt.at(-1)[2], n = p.length; if (Math.hypot(x - p[n - 2], y - p[n - 1]) >= 5 && n < 2900) p.push(x, y); if (f === 'arriba') dOn = false; } pintaMio();
+}
+function dibuVista(me) {
+  const F = st.F, f = st.f; if (f === 'intro') return mensaje('Dibuja y adivina', 'Uno dibuja 15 segundos y los demás escriben qué es. No vale escribir letras', 'h/1f3a8.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  const soy = F.dib === yo.id, D = esc(J(F.dib)?.n || ''), pal = F.pr?.[yo.id];
+  if (F.et === 'fin') { const g = F.gano === yo.id, u = F.gano && soy; return mensaje(g || u ? '¡Punto para ti!' : F.gano ? `${esc(J(F.gano)?.n)} le atinó` : 'Nadie le atinó', `Era ${esc(F.pal)}. Llevas ${F.pts[yo.id] ?? 0} de ${F.meta}`, img(me, g || u ? 'f' : 't')) + caras(); }
+  if (soy) { if (F.et === 'adivina') return mensaje('Se acabó tu tiempo', 'A ver si le atinan', img(me)); if (F.et === 'lista') return `<section class="msj pmi"><p>Tienes que dibujar</p><h1 class="${pal?.length > 11 ? 'lar' : ''}">${esc(pal)}</h1><p>¡Prepárate!</p></section>`; return `<section class="hmn pdi"><div class="hct"><h1>${esc(pal)}</h1><strong id="hseg"></strong></div><canvas id="mpiz" width="700" height="770"></canvas><div class="pco">${COLORES_D.map((c) => `<button data-a="dcol" data-v="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}<button data-a="dun" class="pbo" aria-label="Deshacer">${FLE}</button></div></section>`; }
+  if (!F.ad?.includes(yo.id)) return mensaje('Mira la laptop', 'Entras en la próxima ronda', img(me)) + caras(); if (F.et === 'lista') return mensaje(`Dibuja ${D}`, 'Prepárate para adivinar', cara(J(F.dib)?.p || 'leon', 'neutral'));
+  return `<section class="hmn pad"><div class="hct"><h1>¿Qué es?</h1><strong id="hseg"></strong></div><form id="pfor"><input id="ptxt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none" enterkeyhint="send" placeholder="Escribe qué es" aria-label="Escribe qué es"><button class="bt oro">Mandar</button></form><div id="ppr"></div><div id="pmi"></div></section>`;
+}
+/** Lo que cambia mientras se escribe, sin tocar el cuadro de texto */
+function dibuViva() {
+  if (st?.f !== 'dibuja') return; pintaMio(); for (const b of document.querySelectorAll('.pco [data-a=dcol]')) b.classList.toggle('si', b.dataset.v === dc); const p = $('#ppr'); if (!p) return; const no = st.F.nop?.[yo.id] || 0;
+  pinta(p, dProp ? `<p>¿La palabra es: <b>${esc(dProp[1])}</b>?</p><div class="dos">${btn('dpr', 'Sí', 'rosa', 1)}${btn('dpr', 'No', 'aqua', 0)}</div>` : ''); pinta($('#pmi'), dMis.map((t, i) => `<p class="${i < no ? 'no' : ''}">${esc(t)}<span>${i < no ? 'No es' : '…'}</span></p>`).reverse().join(''));
+}
+function adivina(t) { dMis.push(t); if (dMis.length > 40) dMis.shift(); manda('adi', { r: dk, t }); vibra(20); dibuViva(); }
+function intenta(t) { t = t.trim().slice(0, 30); if (!t || !limpia(t)) return; const c = corrige(t); if (c && limpia(c) !== limpia(t)) { dProp = [t, c]; dibuViva(); } else adivina(t); }
 /* ---------- Rey de los Jueguitos ---------- */
 function reyVista(me, f, jefe) {
   const R = st.R, p = R.pts[yo.id] ?? 0, lug = 1 + Object.values(R.pts).filter((x) => x > p).length, u = (n) => `${n} ${n === 1 ? 'juego' : 'juegos'}`;
@@ -180,7 +209,7 @@ function escribe(t) { t = t.trim().slice(0, 70); if (t && st.F?.pr?.[yo.id]?.cha
 function fiestaVista(me) {
   const F = st.F, k = enF(), f = st.f, jefe = st.h === yo.id, col = k >= 0 ? COLORES[k] : null;
   if (k < 0) return mensaje('Mira la laptop', 'Entras en la próxima', img(me)) + caras();
-  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me);
+  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me); if (F.mo === 'dibuja' && f !== 'podio') return dibuVista(me);
   if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.mo === 'campana' ? mensaje('Campanazo', 'Mira la mesa en la laptop. Si hay exactamente 5 de una fruta, toca la campana', 'p/campana.webp') : F.mo === 'garra' ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
   if (f === 'garra') return `<section class="cgarra" style="--c:${col[1]}"><div class="cab"><h1>${col[0]}</h1><strong id="gpt"></strong></div><p id="gav"></p><div id="riel"><button data-d="-1" aria-label="Izquierda">${FLE}<span>Izquierda</span></button><button data-d="1" aria-label="Derecha">${FLE}<span>Derecha</span></button></div><button id="bajar" data-a="bajar" class="bt oro">Bajar</button></section>`;
   if (f === 'campana') { const v = F.vi?.includes(yo.id), t = v && F.tu === yo.id && F.et === 'juega', av = ahora() < gHasta && gAviso; if (!v) return mensaje('Quedaste fuera', av || 'Anima a los demás', img(me, 't')) + caras();
@@ -204,7 +233,7 @@ function dibuja() {
   if (edita) { document.body.dataset.f = 'perfil'; return perfil(); }
   if (!st || !mio()) { document.body.dataset.f = 'espera'; pinta(u, mensaje('Entrando…', st && st.js.length >= 8 ? 'La sala está llena' : '', img(yo))); return; }
   const l = ladoMio(); document.body.dataset.f = st.f; document.body.dataset.r = st.f === 'turno' && l ? (st.m.t === l ? 'dis' : 'ata') : st.f === 'res' && l ? (gano() ? 'bien' : 'mal') : st.f === 'fin' && l ? (st.g === yo.id ? 'bien' : 'mal') : (st.f === 'campeon' || st.f === 'rey') && st.g === yo.id ? 'bien' : st.f === 'final' && enF() >= 0 ? ((st.F.pr?.[yo.id]?.rol ? 'imp' : 'cui') === st.F.fin?.g ? 'bien' : 'mal') : st.f === 'podio' && enF() >= 0 ? ((st.F.eqg ? st.F.eqg.includes(yo.id) : st.g === yo.id) ? 'bien' : 'mal') : '';
-  pinta(u, vista()); libreta(); reloj(); garraViva();
+  pinta(u, vista()); dibuViva(); libreta(); reloj(); garraViva();
 }
 function reloj() { const hs = $('#hseg'); if (hs) hs.textContent = lim ? Math.ceil(Math.max(0, lim - ahora()) / 1000) : ''; const s = $('#seg'); if (!s || !st) return; const q = Math.max(0, lim - ahora()); s.textContent = String(Math.ceil(q / 1000)).padStart(2, '0'); $('#barra').style.width = Math.min(100, q / st.seg / 10) + '%'; if (q <= 0 && st.f === 'turno' && lim && sel !== null && env !== tn) confirma(); }
 function confirma() { if (sel === null || env === tn || !ladoMio()) return; env = tn; manda('zona', { tn, z: sel }); vibra(40); dibuja(); }
@@ -224,6 +253,8 @@ function toque(a, v, b) {
   }
   if ((a === 'metete' || a === 'abre') && st?.F?.mo === 'escon') { const F = st.F, k = a === 'metete' ? -1 : F.ab.length; if (!mandoE(F.n, k)) manda('esc', { n: F.n, l: v, k }); vibra(30); dibuja(); }
   if (a === 'quien' && !pend.some((x) => x.k === 'quien')) { manda('quien', v); vibra(30); dibuja(); }
+  if (a === 'dcol') { dc = v; dibuViva(); } if (a === 'dun') { dt.pop(); dv = dt.at(-1)?.[2].length || 0; const t = dt.at(-1); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i: Math.max(0, dt.length - 1), c: t?.[0], w: t?.[1], f: 0, p: t ? t[2].slice(0, 800) : [] }); pintaMio(); vibra(15); }
+  if (a === 'dpr' && dProp) { const [t, c] = dProp; dProp = null; adivina(+v ? c : t); const x = $('#ptxt'); if (x) { x.value = ''; x.focus(); } }
   if (a === 'empieza') empieza();
   if (a === 'libreta') { libre = !libre; if (libre) hLeidos = st.F?.pr?.[yo.id]?.chat?.length || 0; else $('#ltxt')?.blur(); dibuja(); } if (a === 'rapido') escribe(b.textContent);
   if (a === 'pron') { prn = st.tn; manda('pron', { tn: st.tn, g: +v }); dibuja(); }
@@ -239,9 +270,9 @@ function elige(a) {
   dibuja();
 }
 export async function movil() {
-  document.body.className = 'movil'; document.body.innerHTML = `<main id="ui"></main><button id="eng" data-a="ajustes" aria-label="Ajustes" hidden>${ICO.engrane}</button><div id="red" hidden></div><div id="libreta" hidden></div><div id="panel" hidden></div>`; document.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ltxt'); if (t) { escribe(t.value); t.value = ''; } });
+  document.body.className = 'movil'; document.body.innerHTML = `<main id="ui"></main><button id="eng" data-a="ajustes" aria-label="Ajustes" hidden>${ICO.engrane}</button><div id="red" hidden></div><div id="libreta" hidden></div><div id="panel" hidden></div>`; document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'pfor') { const x = $('#ptxt'), v = x.value; x.value = ''; intenta(v); return; } const t = $('#ltxt'); if (t) { escribe(t.value); t.value = ''; } });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) toque(b.dataset.a, b.dataset.v, b); }); document.addEventListener('input', (e) => { if (e.target.id === 'nom') { yo.n = e.target.value; e.target.classList.remove('falta'); } if (e.target.id === 'cod') e.target.value = limpiarCodigo(e.target.value); });
-  let ag = false, dd = null; addEventListener('pointerdown', (e) => { if (e.target.closest?.('#inflar')) { e.preventDefault(); inflaMas(); return; } if (e.target.closest?.('#amarrar')) { e.preventDefault(); manda('glo', { jk: gk }); vibra(40); return; } if (e.target.id === 'reto' && dd === null) { dd = e.pointerId; e.preventDefault(); dedo(e, 'abajo'); } else if (e.target.id === 'reto' && rt?.j.id === 'rueda') dedo(e, 'abajo'); const ti = e.target.closest?.('[data-a=tira]'); if (ti) toque('tira', '', ti); if (e.target.closest?.('#campana') && st?.F?.et === 'juega' && !cToco) { cToco = 1; manda('campana', { n: st.F.n, ms: Math.round(performance.now() - cT) }); vibra(60); dibuja(); setTimeout(() => { cToco = 0; dibuja(); }, 1600); } const gb = e.target.closest?.('#riel [data-d]'); if (gb) { e.preventDefault(); ag = true; gd = +gb.dataset.d; ga = ahora(); gb.classList.add('ap'); vibra(10); } }); addEventListener('pointermove', (e) => { if (e.pointerId === dd) dedo(e, 'mueve');  }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, (e) => { if (ag) { ag = false; paraGarra(); } if (e.pointerId === dd) { dd = null; dedo(e, 'arriba'); } });
+  let ag = false, dd = null, dl = null; addEventListener('pointerdown', (e) => { if (e.target.id === 'mpiz' && !dOn) { e.preventDefault(); dl = e.pointerId; lapiz(e, 'abajo'); return; } if (e.target.closest?.('#inflar')) { e.preventDefault(); inflaMas(); return; } if (e.target.closest?.('#amarrar')) { e.preventDefault(); manda('glo', { jk: gk }); vibra(40); return; } if (e.target.id === 'reto' && dd === null) { dd = e.pointerId; e.preventDefault(); dedo(e, 'abajo'); } else if (e.target.id === 'reto' && rt?.j.id === 'rueda') dedo(e, 'abajo'); const ti = e.target.closest?.('[data-a=tira]'); if (ti) toque('tira', '', ti); if (e.target.closest?.('#campana') && st?.F?.et === 'juega' && !cToco) { cToco = 1; manda('campana', { n: st.F.n, ms: Math.round(performance.now() - cT) }); vibra(60); dibuja(); setTimeout(() => { cToco = 0; dibuja(); }, 1600); } const gb = e.target.closest?.('#riel [data-d]'); if (gb) { e.preventDefault(); ag = true; gd = +gb.dataset.d; ga = ahora(); gb.classList.add('ap'); vibra(10); } }); addEventListener('pointermove', (e) => { if (dOn && e.pointerId === dl) { for (const q of e.getCoalescedEvents?.() || [e]) lapiz(q, 'mueve'); return; } if (e.pointerId === dd) dedo(e, 'mueve');  }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, (e) => { if (dOn && e.pointerId === dl) lapiz(e, 'arriba'); if (ag) { ag = false; paraGarra(); } if (e.pointerId === dd) { dd = null; dedo(e, 'arriba'); } });
   addEventListener('hashchange', () => { if (limpiarCodigo(location.hash) !== cod) location.reload(); }); if (location.hash) cod = limpiarCodigo(location.hash.slice(1)); if (cod.length !== 6) cod = '';
   dibuja(); if (!cod) return; red = await conectar(cod, 'movil', recibe, (o) => { if (o) { red?.enviar({ t: 'v', id: yo.id }); setTimeout(() => { red?.enviar({ t: 'v', id: yo.id }); saludo(); }, 250); } }); window.JGM = { yo, piloto(ok) { if (rt && !rt.auto) rt.auto = new Piloto(rt.j, ok); return !!rt; }, get st() { return st; }, red };
   setInterval(saludo, 2500); setInterval(() => { if (pend.length) red.enviar(pend[0]); }, 600); setInterval(reloj, 100); setInterval(dibuja, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) saludo(); });
