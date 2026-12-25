@@ -1,6 +1,7 @@
 import { PERSONAJES, PAISES, ZONAS, bandera, pais } from './datos.js';
 import { ANIMALES } from './animales.js';
 import { COLORES } from './garra.js';
+import { LUGARES } from './escondidas.js';
 import { COSAS, cosa, esMala, MISIONES } from './impostor.js';
 import { conectar, limpiarCodigo } from './red.js';
 import { panelCfg, lee, CFG0 } from './ajustes.js';
@@ -50,7 +51,7 @@ function vista() {
   const f = st.f, l = ladoMio(), jefe = st.h === yo.id, m = st.m, me = mio(), h = J(st.h);
   if (f === 'sala') {
     if (!jefe) return mensaje('Estás dentro', `${esc(h?.n)} está eligiendo el juego`, img(me)) + caras() + `<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
-    const v = st.js.filter((j) => j.o).length; return `<section class="elige"><h1>Elige el juego</h1><button data-a="jugar" data-v="penales" class="jg pen"><img src="i/portada.webp" alt=""><span>Penales<small>${v === 1 ? 'Contra Robo, mientras llega alguien' : v === 2 ? 'Uno contra uno' : 'El que gana se queda'}</small></span></button><button data-a="jugar" data-v="torneo" class="jg tor ${v < 3 ? 'no' : ''}" ${v < 3 ? 'disabled' : ''}>${ICO.copa}<span>Torneo<small>${v < 3 ? 'Desde 3 jugadores' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="garra" class="jg gar"><img src="p/panda-m.webp" alt=""><span>Garra de peluches<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="pista" class="jg pis"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="campana" class="jg cpz"><img src="p/campana.webp" alt=""><span>Campanazo<small>Cartas, de 1 a 8</small></span></button><button data-a="jugar" data-v="casa" class="jg jhm ${v < 2 ? 'no' : ''}" ${v < 2 ? 'disabled' : ''}><img src="h/h-feliz.webp" alt=""><span>Impostor: Cuida al Hámster<small>${v < 2 ? 'Desde 2 jugadores' : 'De 2 a 8'}</small></span></button></section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
+    const v = st.js.filter((j) => j.o).length; return `<section class="elige"><h1>Elige el juego</h1><button data-a="jugar" data-v="penales" class="jg pen"><img src="i/portada.webp" alt=""><span>Penales<small>${v === 1 ? 'Contra Robo, mientras llega alguien' : v === 2 ? 'Uno contra uno' : 'El que gana se queda'}</small></span></button><button data-a="jugar" data-v="torneo" class="jg tor ${v < 3 ? 'no' : ''}" ${v < 3 ? 'disabled' : ''}>${ICO.copa}<span>Torneo<small>${v < 3 ? 'Desde 3 jugadores' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="garra" class="jg gar"><img src="p/panda-m.webp" alt=""><span>Garra de peluches<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="pista" class="jg pis"><img src="p/buho-m.webp" alt=""><span>Encuentra el personaje<small>De 1 a 8, todos a la vez</small></span></button><button data-a="jugar" data-v="campana" class="jg cpz"><img src="p/campana.webp" alt=""><span>Campanazo<small>Cartas, de 1 a 8</small></span></button><button data-a="jugar" data-v="casa" class="jg jhm ${v < 2 ? 'no' : ''}" ${v < 2 ? 'disabled' : ''}><img src="h/h-feliz.webp" alt=""><span>Impostor: Cuida al Hámster<small>${v < 2 ? 'Desde 2 jugadores' : 'De 2 a 8'}</small></span></button><button data-a="jugar" data-v="escon" class="jg jes ${v < 2 ? 'no' : ''}" ${v < 2 ? 'disabled' : ''}><img src="h/1f50e.webp" alt=""><span>Escondidas<small>${v < 2 ? 'Desde 2 jugadores' : 'De 2 a 8'}</small></span></button></section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
   }
   if (f === 'llave') return mensaje(esc(st.T.n), turnoTorneo(), img(me)) + (jefe ? `<footer>${btn('seguir', 'Continuar', 'oro')}</footer>` : caras());
   if (f === 'versus' && l) { const o = J(l === 'a' ? m.b : m.a), k = st.ls.includes(l); return mensaje(`Contra ${esc(o?.n)}`, k ? 'Mira la laptop' : 'Son ' + m.ti + ' tiros cada uno. Elige un lugar de la portería y confirma. Al portero le toca adivinar.', img(me)) + `<footer>${btn('listo', 'Listo', 'oro ' + (k ? 'no' : ''))}</footer>`; }
@@ -64,7 +65,7 @@ function vista() {
   return m ? espectador() : mensaje('Mira la laptop', '', img(me));
 }
 function fiestaMsg(d) {
-  if (d.F.mo === 'casa') return casaMsg(d); libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
+  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
   if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; cN = -1; gHasta = 0; gAviso = ''; eN = 0; }
   const m = F.msg?.[yo.id]; if (d.f === 'garra' && m && m.n !== gm) { gm = m.n; gAviso = { punto: '¡Lo tienes!', cae: 'Se te cayó', nada: 'No agarraste nada', ajeno: 'Ese no es de tu color' }[m.t]; gHasta = ahora() + 2200; vibra(m.t === 'punto' ? [60, 40, 60, 40, 140] : 120); }
   if (d.f === 'campana') {
@@ -73,6 +74,22 @@ function fiestaMsg(d) {
   }
   if (d.f === 'pista' && F.et === 'juega' && F.n !== eN) { eN = F.n; eT = performance.now(); eBlo = 0; eMal = []; eYa = 0; eOps = [...F.ops].sort(() => Math.random() - .5); vibra(40); }
   if (d.f === 'pista' && F.et === 'ya' && F.gan?.i === yo.id && eYa !== -F.n) { eYa = -F.n; vibra([60, 40, 160]); }
+}
+/* ---------- escondidas ---------- */
+let xE = '', xCar = false; const mandoE = (n, k) => pend.find((x) => x.k === 'esc' && x.v.n === n && x.v.k === k)?.v.l;
+function esconMsg(d) {
+  const F = d.F; libre = false; if (!xCar) { xCar = true; for (const l in LUGARES) new Image().src = `m/${l}.webp`; }
+  const e = F.et + F.n + (F.et === 'busca' ? F.ab.length : ''); if (d.f !== 'escon' || e === xE) return; xE = e; if (F.et === 'esconde' && F.esc.includes(yo.id)) vibra(50); if (F.et === 'busca' && F.bu === yo.id) vibra([50, 60, 50]); if (F.et === 'fin' && F.sal?.includes(yo.id)) vibra([60, 40, 60, 40, 200]);
+}
+function esconVista(me) {
+  const F = st.F, f = st.f; if (f === 'intro') return mensaje('Escondidas', 'Escoge dónde esconderte y no enseñes tu celular', 'h/1f50e.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  const soy = F.bu === yo.id, B = esc(J(F.bu)?.n), en = F.mio?.[yo.id] || (F.et === 'esconde' ? mandoE(F.n, -1) : null), fotos = (l, a, s) => `<div class="mlu">${Object.entries(LUGARES).map(([k, p]) => `<button data-a="${a}" data-v="${k}" class="${s === k ? 'si' : s || l.includes(k) ? 'gris' : ''}" ${s || l.includes(k) ? 'disabled' : ''}><img src="m/${k}.webp" alt=""><span>${p.n}</span></button>`).join('')}</div>`, tit = (t, s) => `<div class="hct"><h1>${t}</h1><strong id="hseg"></strong></div><p>${s}</p>`;
+  if (F.et === 'lista') return soy ? mensaje('Tú buscas', 'Espera a que se escondan', img(me)) : mensaje(`Busca ${B}`, 'Prepárate para esconderte', img(me));
+  if (!soy && !F.esc.includes(yo.id)) return mensaje('Mira la laptop', 'Entras en la próxima ronda', img(me)) + caras();
+  if (F.et === 'esconde') return soy ? mensaje('Tú buscas', 'Se están escondiendo. No veas sus celulares', img(me)) : `<section class="hmn">${tit(en ? 'Escondido' : '¿Dónde te escondes?', en ? `Estás en ${LUGARES[en].en}` : 'Toca un lugar')}${fotos([], 'metete', en)}</section>`;
+  if (F.et === 'busca' && soy) { const k = mandoE(F.n, F.ab.length); return `<section class="hmn">${tit('¿Dónde buscas?', F.q === 1 ? 'Te queda 1 oportunidad' : `Te quedan ${F.q} oportunidades`)}${fotos(F.ab, 'abre', k)}</section>`; }
+  if (F.et === 'fin') { const s = F.sal.includes(yo.id); return soy ? mensaje(F.ha.length ? `Encontraste a ${F.ha.length}` : 'No encontraste a nadie', `Llevas ${F.pts[yo.id]} de ${F.meta}`, img(me, F.ha.length ? 'f' : 't')) : mensaje(s ? '¡Te salvaste!' : 'Te encontraron', `${s ? '2 puntos más. ' : ''}Llevas ${F.pts[yo.id]} de ${F.meta}`, img(me, s ? 'f' : 't')) + caras(); }
+  if (soy) return mensaje('Mira la laptop', '', img(me)); const ha = F.ha.includes(yo.id); return mensaje(ha ? 'Te encontraron' : 'Sigues escondido', ha ? 'Anima a los demás' : `Estás en ${LUGARES[en]?.en || ''}`, ha ? img(me, 't') : `m/${en}.webp`, ha ? '' : 'mesc') + caras();
 }
 /* ---------- impostor ---------- */
 let libre = false, notas = [], hEt = '', hCar = false, hLeidos = 0, seguro = '';
@@ -113,7 +130,7 @@ function escribe(t) { t = t.trim().slice(0, 70); if (!t) return; if (st.F.pr?.[y
 function fiestaVista(me) {
   const F = st.F, k = enF(), f = st.f, jefe = st.h === yo.id, col = k >= 0 ? COLORES[k] : null;
   if (k < 0) return mensaje('Mira la laptop', 'Entras en la próxima', img(me)) + caras();
-  if (F.mo === 'casa') return casaVista(me);
+  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me);
   if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.mo === 'campana' ? mensaje('Campanazo', 'Mira la mesa en la laptop. Si hay exactamente 5 de una fruta, toca la campana', 'p/campana.webp') : F.mo === 'garra' ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
   if (f === 'garra') return `<section class="cgarra" style="--c:${col[1]}"><div class="cab"><h1>${col[0]}</h1><strong id="gpt"></strong></div><p id="gav"></p><div id="riel"><div class="guia"></div><div id="gar">${ICO.garra}</div><span>Desliza el dedo</span></div><button id="bajar" data-a="bajar" class="bt oro">Bajar</button></section>`;
   if (f === 'campana') { const v = F.vi?.includes(yo.id), t = v && F.tu === yo.id && F.et === 'juega', av = ahora() < gHasta && gAviso; if (!v) return mensaje('Quedaste fuera', av || 'Anima a los demás', img(me, 't')) + caras();
@@ -150,6 +167,7 @@ function toque(a, v, b) {
     if ((a === 'sem' || a === 'oler')) { const k = a === 'oler' ? 'o' : 's' + v; if (seguro !== k) { seguro = k; dibuja(); return; } seguro = ''; }
     const q = { hop: 'op', hvoto: 'voto' }[a] || a; if (!mando(q)) manda('cas', { q, r: st.F.r, x: a === 'sino' ? +v : v }); vibra(25); dibuja();
   }
+  if ((a === 'metete' || a === 'abre') && st?.F?.mo === 'escon') { const F = st.F, k = a === 'metete' ? -1 : F.ab.length; if (!mandoE(F.n, k)) manda('esc', { n: F.n, l: v, k }); vibra(30); dibuja(); }
   if (a === 'libreta') { libre = !libre; if (libre) hLeidos = st.F?.pr?.[yo.id]?.chat?.length || 0; else $('#ltxt')?.blur(); dibuja(); } if (a === 'rapido') escribe(b.textContent);
   if (a === 'pron') { prn = st.tn; manda('pron', { tn: st.tn, g: +v }); dibuja(); }
   if (a === 'cara') { red?.enviar({ t: 'r', id: yo.id, e: v }); vibra(10); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); }
