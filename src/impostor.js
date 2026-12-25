@@ -1,46 +1,43 @@
 // Impostor: Cuida al Hámster. Reglas sin pantalla, para poder probarlas.
-export const COSAS = {
-  comida: { t: 'Tengo hambre', ico: '1f37d', b: { cacahuate: ['Cacahuate', '1f95c'], zanahoria: ['Zanahoria', '1f955'], manzana: ['Manzana', '1f34e'], brocoli: ['Brócoli', '1f966'], lechuga: ['Lechuga', '1f96c'], elote: ['Elote', '1f33d'] }, m: { chile: ['Chile picoso', '1f336'], calcetin: ['Calcetín sucio', '1f9e6'], lodo: ['Pastel de lodo', '1f4a9'], cebolla: ['Cebolla cruda', '1f9c5'], limon: ['Limón agrio', '1f34b'] } },
-  bano: { t: 'Quiero bañarme', ico: '1f6c1', b: { jabon: ['Jabón', '1f9fc'], esponja: ['Esponja', '1f9fd'], tina: ['Agua tibia', '1f6c1'], burbujas: ['Burbujas', '1fae7'], cepillo: ['Cepillo', '1faa5'] }, m: { hielo: ['Agua helada', '1f9ca'], pintura: ['Pintura', '1f3a8'], miel: ['Miel pegajosa', '1f36f'], salsa: ['Salsa de tomate', '1f96b'] } },
-  jugar: { t: 'Quiero jugar', ico: '26bd', b: { pelota: ['Pelota', '26bd'], globo: ['Globo', '1f388'], cometa: ['Papalote', '1fa81'], rompe: ['Rompecabezas', '1f9e9'], yoyo: ['Yoyo', '1fa80'] }, m: { cactus: ['Cactus', '1f335'], arana: ['Araña de broma', '1f577'], payaso: ['Payaso de susto', '1f921'], hongo: ['Hongo raro', '1f344'] } },
-  dormir: { t: 'Tengo sueño', ico: '1f634', b: { cama: ['Camita', '1f6cf'], oso: ['Osito', '1f9f8'], cobija: ['Cobijita', '1f9e3'], leche: ['Leche tibia', '1f95b'], luna: ['Cuento de la luna', '1f319'] }, m: { tambor: ['Tambor', '1f941'], reloj: ['Despertador', '23f0'], trompeta: ['Trompeta', '1f3ba'], grito: ['Megáfono', '1f4e2'] } },
-};
-export const cosa = (p, k) => { const c = COSAS[p]; return c.b[k] || c.m[k]; }, esMala = (p, k) => k in COSAS[p].m;
+import { RETOS } from './retos.js';
 export const MISIONES = {
   votaX: 'Vota por {x}', dosX: 'Haz que {x} reciba 2 votos o más', ami: 'Haz que alguien vote por ti', ultimo: 'Sé el último en votar', nadie: 'Que nadie sea acusado en esta ronda',
-  limpio: 'Que nadie vote por ti', inocente: 'Haz que acusen a un inocente', otra: 'Haz otra travesura la próxima vez que atiendas',
+  limpio: 'Que nadie vote por ti', inocente: 'Haz que acusen a un inocente', otra: 'La próxima vez que te toque, falla las dos veces',
 };
 const az = (n) => Math.floor(Math.random() * n), uno = (l) => l[az(l.length)], rev = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = az(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const RONDAS = 8, VIDA = 5;
 export class Casa {
   constructor(gente, bots = []) {
     this.gente = [...gente]; this.bots = [...bots]; this.todos = [...gente, ...bots]; this.vivos = [...this.todos]; this.chicos = bots.length > 0; this.vida = VIDA; this.r = 0; this.fin = null; this.hist = []; this.semillas = 2; this.sem = null; this.olio = {}; this.quedan = Object.fromEntries(gente.map((i) => [i, 2])); this.mision = null; this.doble = false; this.busco = {}; this.chat = []; this.veces = Object.fromEntries(this.todos.map((i) => [i, 0])); this.descubiertos = [];
-    this.imps = this.chicos ? [Math.random() < .5 ? uno(gente) : uno(bots)] : rev(gente).slice(0, gente.length >= 7 ? 2 : 1); this.conocen = this.imps.length < 2 || Math.random() < .5; this.pedidos = rev(Object.keys(COSAS));
+    this.imps = this.chicos ? [Math.random() < .5 ? uno(gente) : uno(bots)] : rev(gente).slice(0, gente.length >= 7 ? 2 : 1); this.conocen = this.imps.length < 2 || Math.random() < .5; this.pedidos = rev(Object.keys(RETOS));
   }
   esImp(i) { return this.imps.includes(i); }
   humanos() { return this.vivos.filter((i) => this.gente.includes(i)); }
   impsVivos() { return this.vivos.filter((i) => this.esImp(i)); }
   nueva() {
-    this.r++; if (!this.pedidos.length) this.pedidos = rev(Object.keys(COSAS)); this.pide = this.pedidos.pop(); this.quiere = {}; this.voto = {}; this.orden = []; this.busco = {};
+    this.r++; if (!this.pedidos.length) this.pedidos = rev(Object.keys(RETOS)); this.pide = this.pedidos.pop(); this.quiere = {}; this.voto = {}; this.orden = []; this.salta = {}; this.busco = {};
     const k = Math.min(this.vivos.length, this.chicos || this.vivos.length >= 5 ? 3 : this.vivos.length === 4 ? 2 + az(2) : 2), fila = (l) => rev(l).sort((a, b) => this.veces[a] - this.veces[b]); let q = fila(this.vivos).slice(0, k);
     if (this.chicos) { const b = fila(this.vivos.filter((i) => this.bots.includes(i))), h = fila(this.humanos()); const nh = Math.min(h.length, b.length ? k - 1 : k, 1 + az(2)); q = [...h.slice(0, nh), ...b.slice(0, k - nh)]; if (q.length < k) q.push(...h.slice(nh, nh + k - q.length)); }
     // Un impostor que casi nunca atiende no puede jugar: la mascota lo escoge un poco más seguido
     const im = this.impsVivos(); if (im.length && !im.some((i) => q.includes(i)) && Math.random() < .5) { const i = uno(im), b = this.bots.includes(i), p = q.findIndex((j) => (this.chicos ? this.bots.includes(j) === b : true)); if (p >= 0) q[p] = i; }
-    this.at = rev(q); this.ops = {}; this.sel = {}; for (const i of this.at) { this.veces[i]++; const c = COSAS[this.pide]; this.ops[i] = this.esImp(i) ? rev([uno(Object.keys(c.b)), ...rev(Object.keys(c.m)).slice(0, 2)]) : rev(Object.keys(c.b)).slice(0, 3); }
-    for (const i of this.at) if (this.bots.includes(i)) this.sel[i] = this.esImp(i) && Math.random() < (this.r < 2 ? .35 : .58) ? this.ops[i].find((o) => esMala(this.pide, o)) : this.ops[i].find((o) => !esMala(this.pide, o));
+    this.at = rev(q); this.fallos = {}; this.sale = {}; for (const i of this.at) { this.veces[i]++; this.fallos[i] = 0; }
   }
-  elige(i, o) { if (!this.sel[i] && this.ops[i]?.includes(o)) { this.sel[i] = o; return true; } }
-  listos() { return this.at.every((i) => this.sel[i]); }
-  /** Cierra las elecciones. Devuelve lo que pasó, revuelto y sin decir quién fue */
+  /** Lo que intentará un animal de relleno: el impostor casi siempre falla a propósito */
+  quiereBot(i) { return Math.random() < (this.esImp(i) ? (this.r < 2 ? .5 : .24) : .7); }
+  /** Un intento. Se puede fallar una vez; a la segunda pierde. Devuelve true si le toca otro intento */
+  intento(i, ok) { if (!this.at.includes(i) || this.sale[i]) return false; if (ok) { this.sale[i] = 'bien'; return false; } this.fallos[i]++; if (this.fallos[i] >= 2) { this.sale[i] = 'mal'; return false; } return true; }
+  listos() { return this.at.every((i) => this.sale[i]); }
+  /** Cierra el juego de la ronda: si alguien falló las dos veces se va un corazón (dos si el impostor cumplió su misión) */
   resuelve() {
-    for (const i of this.at) this.sel[i] ||= this.ops[i].find((o) => !esMala(this.pide, o)); let d = 0; const mis = this.mision; this.cumplio = false;
-    for (const i of this.at) { const m = esMala(this.pide, this.sel[i]); if (m) { d += this.doble ? 2 : 1; this.doble = false; } if (mis?.t === 'otra' && mis.i === i) { if (m) { this.doble = true; this.cumplio = true; } this.mision = null; } }
-    this.dano = d; this.vida = Math.max(0, this.vida - d); this.hist.push({ r: this.r, p: this.pide, q: this.at.map((i) => ({ i, o: this.sel[i], m: esMala(this.pide, this.sel[i]) })) }); this.ultimas = { at: [...this.at], malos: this.at.filter((i) => esMala(this.pide, this.sel[i])) }; if (!this.vida) this.fin = 'imp'; return rev(this.at.map((i) => this.sel[i])).map((o) => ({ o, m: esMala(this.pide, o) }));
+    for (const i of this.at) this.sale[i] ||= 'bien'; const malos = this.at.filter((i) => this.sale[i] === 'mal'), mis = this.mision; let d = malos.length ? 1 : 0; this.cumplio = false;
+    if (this.doble && malos.some((i) => this.esImp(i))) { d = 2; this.doble = false; }
+    if (mis?.t === 'otra' && this.at.includes(mis.i)) { if (malos.includes(mis.i)) { this.doble = true; this.cumplio = true; } this.mision = null; }
+    this.dano = Math.min(d, this.vida); this.vida -= this.dano; this.hist.push({ r: this.r, p: this.pide, q: this.at.map((i) => ({ i, m: this.sale[i] === 'mal', f: this.fallos[i] })) }); this.ultimas = { at: [...this.at], malos }; if (!this.vida) this.fin = 'imp'; return malos;
   }
   discuten(vot) { const s = vot.filter((i) => this.quiere[i] === 1).length; return this.chicos ? s > 0 : s > vot.length / 2; }
-  /** Una misión por discusión, a veces para un inocente y a veces para el impostor */
+  /** De vez en cuando sale una misión en un solo celular, a veces para un inocente y a veces para el impostor */
   daMision(vot) {
-    if (this.mision?.t === 'otra') return; this.mision = null; const imp = vot.filter((i) => this.esImp(i)), ino = vot.filter((i) => !this.esImp(i)), x = (i) => uno(this.vivos.filter((j) => j !== i));
+    if (this.mision?.t === 'otra') return; this.mision = null; if (Math.random() > .55) return; const imp = vot.filter((i) => this.esImp(i)), ino = vot.filter((i) => !this.esImp(i)), x = (i) => uno(this.vivos.filter((j) => j !== i));
     if (imp.length && Math.random() < (this.chicos ? .5 : .38)) { const i = uno(imp), l = this.chicos ? [] : ['limpio', 'inocente', ...(vot.length >= 4 ? ['dosX'] : [])]; if (this.ultimas.malos.includes(i)) l.push('otra'); if (l.length) { const t = uno(l); this.mision = { i, t, x: t === 'dosX' ? x(i) : null }; } }
     else if (!this.chicos && ino.length) { const i = uno(ino), t = uno(['votaX', 'ami', 'ultimo', 'nadie', ...(vot.length >= 4 ? ['dosX'] : [])]); this.mision = { i, t, x: t === 'votaX' || t === 'dosX' ? x(i) : null }; }
   }

@@ -14,7 +14,7 @@ Minijuegos para la tele. La computadora muestra el juego y cada celular es un co
 - **Garra de peluches** (listo): de 1 a 8 a la vez. Saca los peluches con el borde de tu color. Si no lo agarras bien, se cae. Gana el primero con 3.
 - **Encuentra el personaje** (listo): de 1 a 8 a la vez. La pantalla da una pista y el primero que toque un animal correcto gana la ronda. Gana el primero con 5.
 - **Campanazo** (listo): cartas de frutas, de 1 a 8. En tu turno tiras una carta. Cuando se ven exactamente 5 de una fruta, el primero que toca la campana se lleva la mesa. Si tocas mal, das una carta a cada quien. Sin cartas quedas fuera.
-- **Impostor: Cuida al Hámster** (listo): de 2 a 8. Todos atienden a la mascota desde el celular y el impostor le hace travesuras a escondidas. Hay votación, misiones secretas, semilla apestosa y chat secreto. Con 2 o 3 jugadores entran animales de relleno. Iconos de objetos: Fluent Emoji de Microsoft (licencia MIT).
+- **Impostor: Cuida al Hámster** (listo): de 2 a 8. En cada una de las 8 rondas hay un juego distinto de puntería, tiempo o pulso, y van uno por uno. Cada quien puede fallar una vez; si falla dos se pierde un corazón. El impostor falla a propósito. Hay discusión de 1 minuto, votación de 35 segundos, misiones secretas, semilla apestosa y chat secreto. Con 2 o 3 jugadores entran animales de relleno. Iconos de objetos: Fluent Emoji de Microsoft (licencia MIT).
 - **Escondidas** (listo): de 2 a 8. Uno busca y los demás escogen en secreto uno de 6 lugares. Quien busca tiene 4 oportunidades (3 si son 2 o 3 jugadores) y gana 1 punto por encontrado. Quien se salva gana 2. Gana quien llegue a 10.
 
 ## Para modificarlo

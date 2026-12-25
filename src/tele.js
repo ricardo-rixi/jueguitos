@@ -10,7 +10,8 @@ import { ANIMALES, mazo, ronda } from './animales.js';
 import { Garra, COLORES } from './garra.js';
 import { Mesa, FRUTAS } from './campana.js';
 import { Escondite, LUGARES } from './escondidas.js';
-import { Casa, COSAS, cosa, esMala, MISIONES, RONDAS, VIDA } from './impostor.js';
+import { Casa, RONDAS, VIDA } from './impostor.js';
+import { RETOS, Reto, Piloto, dibujaReto, mezcla, precargaRetos } from './retos.js';
 import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
 const MAX = 8, AUS = 8000, WO = 25000, BOT = 'bot', ahora = () => Date.now();
 const lento = +(new URLSearchParams(location.search).get('ritmo') || 1);
@@ -34,7 +35,7 @@ function recibe(d) {
   if (d.t === 'h') return hola(d);
   const j = J(d.id); if (!j || j.fuera) return; j.visto = ahora();
   if (d.t === 'r') return reaccion(j, d.e);
-  if (d.t === 'x') { if (S.f === 'garra' && M && S.F.js.includes(d.id) && d.x >= 0 && d.x <= 1) M.mueve(S.F.js.indexOf(d.id), +d.x); return; }
+  if (d.t === 'x') { if (S.f === 'casa' && S.F.k && d.k === S.F.k && d.id === S.F.tu && d.s && typeof d.s === 'object') { S.F.buf.push([ahora(), d.s]); if (S.F.buf.length > 6) S.F.buf.shift(); S.F.ini = 1; return; } if (S.f === 'garra' && M && S.F.js.includes(d.id) && d.x >= 0 && d.x <= 1) M.mueve(S.F.js.indexOf(d.id), +d.x); return; }
   if (d.t === 'a') { if (!(d.n > (S.ack[d.id] || 0))) { avisa(); return; } S.ack[d.id] = d.n; accion(j, d.k, d.v); avisa(); }
 }
 function hola(d) {
@@ -230,21 +231,23 @@ const BOTS = [['panda', 'Panda'], ['buho', 'Búho'], ['mono', 'Mono'], ['conejo'
 const quien = (i) => S.F.bots?.[i] || { n: J(i)?.n || '', im: cara(J(i)?.p || 'leon', 'neutral') }, votantes = () => S.F.C.humanos().filter((i) => !faltan(i));
 function casaPublico(F) {
   const C = F.C, b = { mo: 'casa', js: F.js, pts: {}, meta: 0, bots: F.bots, et: F.et }; if (!C) return b; const pr = {};
-  for (const i of C.gente) { const im = C.esImp(i), m = C.mision; pr[i] = { rol: im ? 1 : 0, dos: C.imps.length > 1 ? 1 : 0, otro: im && C.conocen ? C.imps.filter((x) => x !== i) : null, ops: F.et === 'pide' && C.at?.includes(i) ? C.ops[i] : null, sel: C.sel?.[i] || null, mis: m?.i === i ? [m.t, m.x] : null, bl: F.et === 'pide' || F.et === 'revela' ? [] : C.blancos(i), se: im ? C.semillas : 0, ol: C.olio[i] || null, q: C.quedan[i], bu: im && !C.conocen && C.imps.length > 1 ? (C.busco[i] || 0) : null, chat: im && C.conocen && C.imps.length > 1 ? C.chat.slice(-14) : null, dob: im && C.doble ? 1 : 0 }; }
-  return { ...b, r: C.r, vida: C.vida, viv: C.vivos, at: C.at || [], pide: C.pide, chicos: C.chicos ? 1 : 0, qui: Object.keys(C.quiere || {}), vot: Object.keys(C.voto || {}), pr, fin: F.et === 'final' ? { g: C.fin, imps: C.imps } : null };
+  const lib = !['pide', 'turno', 'revela'].includes(F.et); for (const i of C.gente) { const im = C.esImp(i), m = C.mision, dos = C.imps.length > 1; pr[i] = { rol: im ? 1 : 0, dos: dos ? 1 : 0, otro: im && C.conocen ? C.imps.filter((x) => x !== i) : null, mis: m?.i === i ? [m.t, m.x] : null, bl: lib ? C.blancos(i) : [], se: im ? C.semillas : 0, ol: C.olio[i] || null, q: C.quedan[i], bu: im && !C.conocen && dos ? (C.busco[i] || 0) : null, chat: im && C.conocen && dos ? C.chat.slice(-14) : null }; }
+  return { ...b, r: C.r, vida: C.vida, viv: C.vivos, at: C.at || [], pide: C.pide, k: F.k, tu: F.tu, in: F.in, ini: F.ini ? 1 : 0, res: F.res ?? null, sale: C.sale || {}, sal: Object.keys(C.salta || {}), chicos: C.chicos ? 1 : 0, qui: Object.keys(C.quiere || {}), vot: Object.keys(C.voto || {}), pr, fin: F.et === 'final' ? { g: C.fin, imps: C.imps } : null };
 }
 function casaAccion(i, v) {
   const F = S.F, C = F.C; if (!C.gente.includes(i)) return; const vivo = C.vivos.includes(i);
   if (v.q === 'chat') { const t = String(v.t || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 70); if (t && C.esImp(i) && C.conocen && C.imps.length > 1) { C.chat.push({ i, t }); if (C.chat.length > 60) C.chat.shift(); avisa(); } return; }
   if (!vivo || v.r !== C.r) return;
-  if (v.q === 'op' && F.et === 'pide') { if (C.elige(i, v.x)) { son.listo(); cambio(); } }
+  if (v.q === 'ini' && F.et === 'turno' && F.tu === i && v.k === F.k) { if (!F.ini) { F.ini = 1; son.listo(); cambio(); } }
+  else if (v.q === 'res' && F.et === 'turno' && F.tu === i && v.k === F.k && F.dado === null) F.dado = !!v.ok;
+  else if (v.q === 'salta' && F.et === 'habla') { C.salta[i] = 1; son.boton(); cambio(); }
   else if (v.q === 'sino' && F.et === 'quieren' && C.quiere[i] === undefined) { C.quiere[i] = v.x ? 1 : 0; son.boton(); cambio(); }
   else if (v.q === 'voto' && F.et === 'vota') { if (C.vota(i, v.x)) { son.boton(); cambio(); } }
   else if (v.q === 'oler') { if (C.oler(i)) avisa(); }
-  else if (v.q === 'sem' && !['pide', 'revela'].includes(F.et)) { if (C.siembra(i, v.x)) avisa(); }
+  else if (v.q === 'sem' && !['pide', 'turno', 'revela'].includes(F.et)) { if (C.siembra(i, v.x)) avisa(); }
   else if (v.q === 'busca') { C.busca(i, v.x); avisa(); }
 }
-const precargaCasa = () => Promise.all([...new Set(Object.values(COSAS).flatMap((c) => [c.ico, ...Object.values(c.b).map((x) => x[1]), ...Object.values(c.m).map((x) => x[1])]))].map((x) => foto(hi(x))).concat(['neutral', 'feliz', 'triste', 'enojado', 'asco', 'susto', 'dormido'].map((x) => foto(hi('h-' + x))), foto('h/cuarto.webp'), foto(hi('2764')), foto(hi('1f494'))));
+const precargaCasa = () => Promise.all([precargaRetos(), ...Object.values(RETOS).map((x) => foto(hi(x.ico))), ...['asco', 'susto'].map((x) => foto(hi('h-' + x))), foto('h/cuarto.webp'), foto(hi('2764')), foto(hi('1f494'))]);
 async function impostor(l, r) {
   for (;;) {
     delete S.jug[BOT]; const g = l.slice(0, MAX), nb = g.length < 4 ? 5 - g.length : 0, bots = Object.fromEntries(barajar(BOTS).slice(0, nb).map(([k, n]) => ['b-' + k, { n, im: `p/${k}-m.webp` }]));
@@ -253,13 +256,19 @@ async function impostor(l, r) {
     const C = F.C = new Casa(g, Object.keys(bots)); window.JGC = C; S.f = 'casa'; F.et = 'papel'; S.lim = ahora() + 9000 * lento; F.lt = 9; cambio(); son.tono([[262, .3, 0], [311, .3, .3], [370, .6, .6]], 'triangle', .2); await pausa(9000, r);
     const falta = () => { for (const i of C.humanos()) if (faltan(i)) C.saca(i); return C.fin || !votantes().length; }, fase = (et, s) => { F.et = et; F.lt = s; S.lim = s ? ahora() + s * 1000 * lento : 0; cambio(); };
     while (!C.fin) {
-      if (falta()) break; C.nueva(); F.cosas = null; F.jui = null; F.nota = null; F.huele = null; F.cara = C.pide === 'dormir' ? 'neutral' : 'triste'; son.zas(); fase('pide', 20); await espera(() => C.listos() || falta(), 20000, r); if (C.fin) break; await pausa(500, r);
-      const sp = C.resuelve(); F.v0 = C.vida + C.dano; F.cosas = sp.map((x) => ({ ...x, v: 0 })); F.cara = 'neutral'; fase('revela', 0); await pausa(900, r);
-      for (const x of F.cosas) { x.v = 1; F.cara = x.m ? (C.pide === 'comida' ? 'asco' : C.pide === 'bano' ? 'enojado' : 'susto') : C.pide === 'dormir' ? 'dormido' : 'feliz'; if (x.m) son.mal(); else son.bien(); cambio(); await pausa(x.m ? 2100 : 1500, r); }
-      F.v0 = null; F.cara = C.dano ? 'triste' : C.pide === 'dormir' ? 'dormido' : 'feliz'; if (C.dano) { son.latido(); F.nota = `El hámster pierde ${C.dano === 1 ? 'un corazón' : C.dano + ' corazones'}`; } else F.nota = 'Todo salió bien'; if (C.cumplio) F.nota += '. Alguien cumplió una misión secreta'; cambio(); await pausa(2300, r); if (C.fin) break; F.nota = null;
+      if (falta()) break; C.nueva(); Object.assign(F, { jui: null, nota: null, huele: null, v0: null, tu: null, k: null, res: null, cara: C.pide === 'dormir' ? 'neutral' : 'triste' }); son.zas(); fase('pide', 0); await pausa(3600, r);
+      for (const [n, i] of C.at.entries()) {
+        for (let k = 0; k < 2; k++) {
+          if (falta()) break; if (!C.vivos.includes(i)) { C.sale[i] = 'bien'; break; } const bot = !C.gente.includes(i); Object.assign(F, { tu: i, in: k, ini: 0, res: null, dado: null, buf: [], k: `${C.r}.${n}.${k}` }); son.zas(); fase('turno', 0); await pausa(700, r);
+          if (bot) await jugarBot(F, C, i, r); else { await espera(() => F.ini || faltan(i), 9000, r); if (!F.ini) { F.ini = 1; cambio(); } await espera(() => F.dado !== null || faltan(i), 36000, r); await pausa(250, r); }
+          const ok = faltan2(i) ? true : !!F.dado; const u = F.buf.at(-1); if (u) F.buf.push([ahora(), { ...u[1], fin: ok }]); F.res = ok ? 1 : 0; F.v = 1; const otra = C.intento(i, ok); if (ok) son.bien(); else son.mal(); cambio(); await pausa(1900, r); if (!otra) break;
+        }
+        if (C.fin) break;
+      }
+      if (C.fin || falta()) break; const malos = C.resuelve(); F.tu = null; F.k = null; F.cara = C.dano ? 'triste' : 'feliz'; if (C.dano) son.latido(); else son.bien(); F.nota = C.dano ? `Perdieron el juego. El hámster pierde ${C.dano === 1 ? 'un corazón' : C.dano + ' corazones'}` : '¡Ganaron el juego!'; if (C.cumplio) F.nota += '. Alguien cumplió una misión secreta'; fase('revela', 0); await pausa(C.cumplio ? 3600 : 2700, r); if (C.fin) break; F.nota = null;
       fase('quieren', 12); await espera(() => votantes().every((i) => C.quiere[i] !== undefined) || falta(), 12000, r); if (C.fin) break; await pausa(400, r); const vv = votantes(); F.dis = C.discuten(vv);
       if (F.dis) {
-        C.daMision(vv); fase('vota', 30); son.toca('silbato', .3); await espera(() => votantes().every((i) => C.voto[i] !== undefined) || falta(), 30000, r); if (C.fin) break; await pausa(500, r);
+        C.daMision(vv); fase('habla', 60); son.toca('silbato', .3); await espera(() => { const q = votantes(); return q.filter((i) => C.salta[i]).length > q.length / 2 || falta(); }, 60000, r); if (C.fin) break; son.zas(); fase('vota', 35); await espera(() => votantes().every((i) => C.voto[i] !== undefined) || falta(), 35000, r); if (C.fin) break; await pausa(500, r);
         const de = votantes(), a = C.juicio(de); F.votos = de.map((i) => [i, C.voto[i] ?? null]); F.jui = a.map((x) => ({ ...x, v: 0 })); fase('juicio', 0); await pausa(2400, r);
         for (const x of F.jui) { x.v = 1; F.cara = x.imp ? 'feliz' : 'triste'; if (x.imp) { son.fanfarria(); son.toca('gol', .6); } else { son.mal(); son.latido(); } cambio(); await pausa(3000, r); }
         F.jui.listo = 1; F.nota = [!a.length && 'No acusaron a nadie', C.cumplio && 'Alguien cumplió una misión secreta'].filter(Boolean).join('. ') || null; if (C.cumplio) son.bien(); cambio(); if (F.nota) await pausa(2400, r); F.nota = null; if (C.fin) break;
@@ -270,31 +279,42 @@ async function impostor(l, r) {
     pedido = null; await espera(() => pedido, 6e8, r); son.boton(); if (pedido !== 'rev') return alMenu(); l = vivos().filter((i) => on(J(i))); if (l.length < 2) return alMenu();
   }
 }
+const faltan2 = (i) => S.F.C.gente.includes(i) && faltan(i);
+/** Un animal de relleno juega aquí mismo */
+async function jugarBot(F, C, i, r) {
+  await pausa(1300, r); const j = new Reto(C.pide, (C.r - 1) / (RONDAS - 1)), p = new Piloto(j, C.quiereBot(i)); F.ini = 1; cambio(); let a = ahora(); await espera(() => { const n = ahora(); let d = Math.min(1, (n - a) / 1000 / lento); a = n; for (; d > 0; d -= .016) { p.paso(Math.min(.016, d)); j.paso(Math.min(.016, d)); } F.buf = [[n, structuredClone(j.s)]]; return j.s.fin !== null; }, 40000, r); F.dado = j.s.fin === true;
+}
+/** Dibuja en la laptop lo que está haciendo quien tiene el turno */
+function pintaReto(t) {
+  requestAnimationFrame(pintaReto); const F = S.F; if (S.f !== 'casa' || F?.et !== 'turno') return; const c = $('#lreto'); if (!c) return; const w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && c.width !== w) { c.width = w; c.height = Math.round(w * 1.1); } const b = F.buf; if (!b?.length) return;
+  const q = ahora() - 130; let k = b.length - 1; while (k > 0 && b[k][0] > q) k--; const A = b[k], B = b[k + 1]; dibujaReto(c.getContext('2d'), F.C.pide, B ? mezcla(A[1], B[1], Math.max(0, Math.min(1, (q - A[0]) / (B[0] - A[0] || 1)))) : A[1], t / 1000);
+}
+requestAnimationFrame(pintaReto);
 function casaHtml() {
   const F = S.F, C = F.C, b = `<div class="cuarto"></div>`; if (!C) return b; if (F.et === 'final') return `${b}${finalCasa(F, C)}`;
-  return `${b}<div class="hmo"></div><div class="hcab"><div class="hro"></div><div class="hvi"></div></div><div class="hpide"></div><div class="hcosas"></div><div class="htxt"></div><div class="hgen"></div>`;
+  return `${b}<div class="hmo"></div><div class="hcab"><div class="hro"></div><div class="hvi"></div></div><div class="hpide"></div><div class="htur"></div><canvas id="lreto" width="600" height="660"></canvas><div class="htxt"></div><div class="hgen"></div>`;
 }
 const gorra = (i) => { const q = quien(i); return `<img src="${q.im}" alt=""><b>${esc(q.n)}</b>`; };
 function finalCasa(F, C) {
-  const h = C.hist.map((x) => `<li><em>${x.r}</em>${x.q.map((q) => `<span class="${q.m ? 'ma' : ''}"><img src="${hi(cosa(x.p, q.o)[1])}" alt="">${esc(quien(q.i).n)}</span>`).join('')}${x.a?.length ? x.a.map((a) => `<small class="${a.imp ? 'si' : ''}">Acusaron a ${esc(quien(a.x).n)}</small>`).join('') : ''}${x.s ? `<small>${esc(quien(x.s).n)} apestó</small>` : ''}</li>`).join('');
+  const h = C.hist.map((x) => `<li><em>${x.r}</em><img src="${hi(RETOS[x.p].ico)}" alt="">${x.q.map((q) => `<span class="${q.m ? 'ma' : ''}">${esc(quien(q.i).n)}</span>`).join('')}${x.a?.length ? x.a.map((a) => `<small class="${a.imp ? 'si' : ''}">Acusaron a ${esc(quien(a.x).n)}</small>`).join('') : ''}${x.s ? `<small>${esc(quien(x.s).n)} apestó</small>` : ''}</li>`).join('');
   return `<div class="hmo fin"><img src="${hi('h-' + (C.fin === 'cui' ? 'feliz' : 'triste'))}" alt=""></div><h2 class="ganador hfin">${C.fin === 'cui' ? '¡Salvaron al hámster!' : 'El hámster se escapó'}</h2><div class="hera"><span>${C.imps.length > 1 ? 'Los impostores eran' : 'El impostor era'}</span>${C.imps.map((i) => `<div>${gorra(i)}</div>`).join('')}</div><ol class="hhis">${h}</ol><div class="bts">${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`;
 }
 function casaViva() {
-  const F = S.F, C = F.C, m = $('.hmo'); if (!C || !m || F.et === 'final') return; const v = F.v0 ?? C.vida, vis = F.v0 != null ? F.v0 - (F.cosas || []).filter((x) => x.v && x.m).length * (C.dano / Math.max(1, F.cosas.filter((x) => x.m).length)) : v;
-  pinta(m, `<img class="c-${F.cara}" src="${hi('h-' + F.cara)}" alt="">`); pinta($('.hro'), F.et === 'papel' ? '' : `Ronda ${C.r} <small>de ${RONDAS}</small>`); pinta($('.hvi'), Array.from({ length: VIDA }, (_, k) => `<img class="${k < vis ? '' : 'no'}" src="${hi(k < vis ? '2764' : '1f494')}" alt="">`).join(''));
-  pinta($('.hpide'), F.et === 'pide' ? `<img src="${hi(COSAS[C.pide].ico)}" alt=""><b>${COSAS[C.pide].t}</b>` : '');
-  pinta($('.hcosas'), F.et === 'revela' ? F.cosas.map((x) => `<div class="${x.v ? (x.m ? 've ma' : 've') : ''}">${x.v ? `<img src="${hi(cosa(C.pide, x.o)[1])}" alt=""><b>${cosa(C.pide, x.o)[0]}</b>` : '<u>?</u>'}</div>`).join('') : '');
+  const F = S.F, C = F.C, m = $('.hmo'); if (!C || !m || F.et === 'final') return; const vis = C.vida, tur = F.et === 'turno';
+  document.body.classList.toggle('enreto', tur); pinta(m, `<img class="c-${F.cara}" src="${hi('h-' + F.cara)}" alt="">`); pinta($('.hro'), F.et === 'papel' ? '' : `Ronda ${C.r} <small>de ${RONDAS}</small>`); pinta($('.hvi'), Array.from({ length: VIDA }, (_, k) => `<img class="${k < vis ? '' : 'no'}" src="${hi(k < vis ? '2764' : '1f494')}" alt="">`).join(''));
+  pinta($('.hpide'), F.et === 'pide' ? `<img src="${hi(RETOS[C.pide].ico)}" alt=""><b>${RETOS[C.pide].t}</b>` : '');
+  pinta($('.htur'), tur ? `<h2>Turno de ${esc(quien(F.tu).n)}</h2><p>${RETOS[C.pide].n}</p>${F.res === null ? (F.in ? '<p class="ult">Último intento</p>' : '') : ''}` : '');
   const nom = (l) => l.map((i) => `<b>${esc(quien(i).n)}</b>`).join(', ').replace(/, ([^,]*)$/, ' y $1'); let t = ''; const w = F.jui?.filter((x) => x.v).at(-1);
-  if (F.et === 'papel') t = '<h2>Mira tu celular en secreto</h2><p>Ahí dice si eres cuidador o impostor</p>'; else if (F.et === 'pide') t = `<p>Lo atienden ${nom(C.at)}. Escojan en su celular</p>`; else if (F.et === 'revela') t = F.nota ? `<h2 class="${C.dano ? 'ma' : 'bi'}">${F.nota}</h2>` : `<p>Lo atendieron ${nom(C.at)}</p>`; else if (F.et === 'quieren') t = `<h2>¿Quieren discutir?</h2><p>${C.dano ? `Atendieron ${nom(C.at)}` : 'Voten sí o no en su celular'}</p>`;
-  else if (F.et === 'vota') t = `<h2>¡Discutan!</h2><p>${C.chicos ? 'Pueden acusar o no acusar a nadie' : '¿Quién es el impostor? Voten en su celular'}${C.dano ? `. Atendieron ${nom(C.at)}` : ''}</p>`; else if (F.et === 'juicio') t = F.nota ? `<h2>${F.nota}</h2>` : w ? `<h2 class="${w.imp ? 'bi' : 'ma'}">${esc(quien(w.x).n)} ${w.imp ? 'era impostor' : 'es inocente'}</h2>${w.imp ? '' : '<p>El hámster pierde un corazón</p>'}` : F.jui?.length ? `<h2>${C.chicos ? F.jui.map((x) => `${esc(quien(x.de).n)} acusa a ${esc(quien(x.x).n)}`).join('<br>') : `Acusan a ${esc(quien(F.jui[0].x).n)}`}</h2>` : '<h2>A ver los votos</h2>'; else if (F.et === 'sigue') t = '<h2>No quieren discutir</h2>'; else if (F.et === 'huele') t = `<h2 class="ma">¡${esc(quien(F.huele).n)} apesta!</h2><p>Tenía una semilla podrida en la mochila. Queda fuera</p>`;
+  if (F.et === 'papel') t = '<h2>Mira tu celular en secreto</h2><p>Ahí dice si eres cuidador o impostor</p>'; else if (F.et === 'pide') t = `<h2>${RETOS[C.pide].n}</h2><p>Van uno por uno: ${nom(C.at)}</p>`; else if (tur) t = F.res === null ? (F.ini ? '' : `<p>${C.gente.includes(F.tu) ? 'Toca Empezar en tu celular' : 'Se prepara'}</p>`) : `<h2 class="${F.res ? 'bi' : 'ma'}">${F.res ? '¡Lo logró!' : F.in ? 'Falló otra vez' : 'Falló. Le queda un intento'}</h2>`; else if (F.et === 'revela') t = `<h2 class="${C.dano ? 'ma' : 'bi'}">${F.nota || ''}</h2>`; else if (F.et === 'quieren') t = `<h2>¿Quieren discutir?</h2><p>${C.ultimas?.malos.length ? `Fallaron dos veces: ${nom(C.ultimas.malos)}` : 'Voten sí o no en su celular'}</p>`;
+  else if (F.et === 'habla') t = `<h2>¡Discutan!</h2><p>${C.ultimas?.malos.length ? `Fallaron dos veces: ${nom(C.ultimas.malos)}. ` : ''}Para votar ya, toquen Saltar</p>`; else if (F.et === 'vota') t = `<h2>¡Voten!</h2><p>${C.chicos ? 'Pueden acusar a alguien o a nadie' : '¿Quién es el impostor?'}</p>`; else if (F.et === 'juicio') t = F.nota ? `<h2>${F.nota}</h2>` : w ? `<h2 class="${w.imp ? 'bi' : 'ma'}">${esc(quien(w.x).n)} ${w.imp ? 'era impostor' : 'es inocente'}</h2>${w.imp ? '' : '<p>El hámster pierde un corazón</p>'}` : F.jui?.length ? `<h2>${C.chicos ? F.jui.map((x) => `${esc(quien(x.de).n)} acusa a ${esc(quien(x.x).n)}`).join('<br>') : `Acusan a ${esc(quien(F.jui[0].x).n)}`}</h2>` : '<h2>A ver los votos</h2>'; else if (F.et === 'sigue') t = '<h2>No quieren discutir</h2>'; else if (F.et === 'huele') t = `<h2 class="ma">¡${esc(quien(F.huele).n)} apesta!</h2><p>Tenía una semilla podrida en la mochila. Queda fuera</p>`;
   pinta($('.htxt'), t + (S.lim ? '<div id="reloj"></div>' : '')); const vt = Object.fromEntries((F.et === 'juicio' && F.votos) || []);
-  pinta($('.hgen'), C.todos.map((i) => { const viv = C.vivos.includes(i), des = C.descubiertos.includes(i), at = viv && ['pide', 'revela', 'quieren', 'vota'].includes(F.et) && C.at?.includes(i), li = viv && C.gente.includes(i) && ((F.et === 'pide' && C.sel[i]) || (F.et === 'quieren' && C.quiere[i] !== undefined) || (F.et === 'vota' && C.voto[i] !== undefined)), x = vt[i], n = F.et === 'juicio' ? F.votos.filter((q) => q[1] === i).length : 0; return `<div class="${viv ? '' : 'mu'} ${at ? 'at' : ''} ${n ? 'co' : ''} ${F.huele === i ? 'ap' : ''}">${gorra(i)}${des ? '<em class="im">Impostor</em>' : !viv ? '<em>Fuera</em>' : li ? '<em class="li">Listo</em>' : ''}${n ? `<strong>${n}</strong>` : ''}${x !== undefined && x !== null && !C.chicos ? `<small>${x === 'nadie' ? 'Nadie' : `Votó: ${esc(quien(x).n)}`}</small>` : ''}</div>`; }).join(''));
+  pinta($('.hgen'), C.todos.map((i) => { const viv = C.vivos.includes(i), des = C.descubiertos.includes(i), at = viv && ['pide', 'turno', 'revela', 'quieren', 'habla', 'vota'].includes(F.et) && C.at?.includes(i), sa = at && F.et !== 'pide' && C.sale[i], li = viv && C.gente.includes(i) && ((F.et === 'habla' && C.salta[i]) || (F.et === 'quieren' && C.quiere[i] !== undefined) || (F.et === 'vota' && C.voto[i] !== undefined)), x = vt[i], n = F.et === 'juicio' ? F.votos.filter((q) => q[1] === i).length : 0; return `<div class="${viv ? '' : 'mu'} ${at ? 'at' : ''} ${tur && F.tu === i ? 'tu' : ''} ${sa === 'mal' ? 'fa' : ''} ${n ? 'co' : ''} ${F.huele === i ? 'ap' : ''}">${gorra(i)}${des ? '<em class="im">Impostor</em>' : !viv ? '<em>Fuera</em>' : li ? `<em class="li">${F.et === 'habla' ? 'Saltar' : 'Listo'}</em>` : sa ? `<em class="${sa === 'mal' ? 'im' : 'li'}">${sa === 'mal' ? 'Falló' : 'Lo logró'}</em>` : ''}${n ? `<strong>${n}</strong>` : ''}${x !== undefined && x !== null && !C.chicos ? `<small>${x === 'nadie' ? 'Nadie' : `Votó: ${esc(quien(x).n)}`}</small>` : ''}</div>`; }).join(''));
 }
 async function podio(F, w, r) {
   const o = [w, ...(F.rank || mejor(F)).filter((i) => i !== w)].filter((i) => J(i)); F.orden = o; S.g = w; S.f = 'podio'; S.lim = 0; cierraGarra(); const c = J(w), t = o.slice(0, 3); E.letrero(`${pais(c.c).n} gana`); E.vitrina(t.map(J), 0); [[-1.1, 5.4], [-4, 4.2], [1.7, 4.2]].forEach(([x, z], i) => E.actores[i]?.g.position.set(x, 0, z)); E.actores.forEach((a, i) => { a.g.rotation.y = 0; if (i) { a.clip('idle'); a.cara('neutral'); } }); E.camara([-.8, 1.7, 13.6], [0, 1.9, 4.5], 0, 36); E.camara([.6, 2.1, 12.8], [0, 1.9, 4.5], 7, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(c.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.toca('gol', .6); son.musica('menu'); cambio(); await pausa(1200, r);
 }
 const tablero = (F) => `<div class="puntos p${F.js.length}">${F.js.map((i, k) => { const j = J(i), c = F.modo === 'garra' ? COLORES[k][1] : pais(j.c).c[0]; return `<div class="pt ${on(j) && !j.fuera ? '' : 'off'} ${F.gan?.i === i ? 'gana' : ''} ${F.mal[i] && F.et === 'juega' ? 'mal' : ''}" style="--c:${c}"><img src="${cara(j.p, F.gan?.i === i ? 'alegre' : 'neutral')}" alt=""><b>${esc(j.n)}</b><div>${Array.from({ length: F.meta }, (_, q) => `<i class="${q < F.pts[i] ? 'g' : ''}">${F.pre?.[i][q] ? `<img src="p/${F.pre[i][q]}-m.webp" alt="">` : ''}</i>`).join('')}</div></div>`; }).join('')}</div>`;
-const REGLAS = { garra: ['Desliza el dedo para mover tu garra y toca Bajar.', 'Agarra solo peluches con el borde de tu color. Si no quedas bien al centro, se caen.', 'Gana el primero con 3.'], pista: ['Aquí sale una pista. En tu celular salen 12 animales.', 'Toca uno que cumpla la pista antes que los demás. Si fallas, esperas 2 segundos.', 'Gana el primero con 5.'], campana: ['En tu turno tiras una carta. Tapa la que tenías antes.', 'Si en la mesa se ven exactamente 5 de una fruta, toca la campana. El primero se lleva todo.', 'Si tocas y no había 5, das una carta a cada quien. Sin cartas quedas fuera.'], escon: ['Uno busca y los demás escogen dónde esconderse en su celular.', 'El que busca tiene pocas oportunidades y gana 1 punto por cada encontrado.', 'Si no te encuentran ganas 2 puntos. Gana quien llegue a 10.'], casa: ['Cuiden al hámster. El impostor le hace travesuras a escondidas.', 'Aquí se ve qué le dieron, pero no quién fue.', 'Descúbranlo antes de que se acaben los corazones.'] };
+const REGLAS = { garra: ['Desliza el dedo para mover tu garra y toca Bajar.', 'Agarra solo peluches con el borde de tu color. Si no quedas bien al centro, se caen.', 'Gana el primero con 3.'], pista: ['Aquí sale una pista. En tu celular salen 12 animales.', 'Toca uno que cumpla la pista antes que los demás. Si fallas, esperas 2 segundos.', 'Gana el primero con 5.'], campana: ['En tu turno tiras una carta. Tapa la que tenías antes.', 'Si en la mesa se ven exactamente 5 de una fruta, toca la campana. El primero se lleva todo.', 'Si tocas y no había 5, das una carta a cada quien. Sin cartas quedas fuera.'], escon: ['Uno busca y los demás escogen dónde esconderse en su celular.', 'El que busca tiene pocas oportunidades y gana 1 punto por cada encontrado.', 'Si no te encuentran ganas 2 puntos. Gana quien llegue a 10.'], casa: ['Cuiden al hámster con un juego distinto en cada ronda. Van uno por uno.', 'Cada quien puede fallar una vez. Si falla dos, se pierde un corazón.', 'El impostor falla a propósito. ¡Descúbranlo!'] };
 function fiestaHtml() {
   const F = S.F; if (S.f === 'intro') return `<h2 class="ganador intro">${NOMBRE[F.modo]}</h2><ol class="pasos">${REGLAS[F.modo].map((x) => `<li>${x}</li>`).join('')}</ol><div class="listos">${F.js.map((i, k) => `<div class="${S.listos[i] ? 'si' : ''}" style="--c:${F.modo === 'garra' ? COLORES[k][1] : pais(J(i).c).c[0]}"><img src="${cara(J(i).p, S.listos[i] ? 'alegre' : 'neutral')}" alt=""><b>${esc(J(i).n)}</b><span>${S.listos[i] ? 'Listo' : 'Toca Listo'}</span></div>`).join('')}</div>`;
   if (S.f === 'casa' || S.f === 'final') return casaHtml();
