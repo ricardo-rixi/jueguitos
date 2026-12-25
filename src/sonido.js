@@ -6,7 +6,7 @@ export class Sonido {
     const n = () => { const g = this.c.createGain(); g.connect(this.c.destination); return g; }; this.gm = n(); this.ge = n(); this.vol(this.vm, this.ve);
     this.pub = this.c.createGain(); this.pub.gain.value = 0; this.pub.connect(this.ge);
     const carga = async (k) => { try { this.b[k] = await this.c.decodeAudioData(await (await fetch(`s/${k}.mp3`)).arrayBuffer()); } catch {} };
-    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true); await carga('garra'); await carga('pista'); this.musica(this.pide, true); await carga('campana'); this.musica(this.pide, true); await carga('casa'); this.musica(this.pide, true); await carga('escon'); this.musica(this.pide, true); await carga('globo'); this.musica(this.pide, true);
+    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true); await carga('garra'); await carga('pista'); this.musica(this.pide, true); await carga('campana'); this.musica(this.pide, true); await carga('casa'); this.musica(this.pide, true); await carga('escon'); this.musica(this.pide, true); await carga('globo'); this.musica(this.pide, true); await carga('esquiva'); this.musica(this.pide, true);
   }
   vol(m, e) { this.vm = m; this.ve = e; if (this.c) { const t = this.c.currentTime; this.gm.gain.setTargetAtTime(m * 1.05, t, .05); this.ge.gain.setTargetAtTime(e * e * 1.2, t, .05); } }
   musica(k) {
@@ -27,6 +27,7 @@ export class Sonido {
   sopla(u) { this.tono([[260 + 420 * u, .06, 0, 330 + 520 * u]], 'triangle', .16); }
   pum() { if (!this.c) return; const n = this.c.sampleRate * .3, b = this.c.createBuffer(1, n, this.c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9); const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; g.gain.value = .8; s.connect(g).connect(this.ge); s.start(); this.tono([[180, .18, 0, 50]], 'sine', .5); }
   chico() { this.tono([[620, .4, 0, 210], [500, .3, .3, 120]], 'sawtooth', .1); }
+  foto() { this.tono([[2400, .03, 0], [1500, .05, .05], [900, .05, .1]], 'square', .16); }
   latido() { this.tono([[90, .12, 0, 60], [80, .16, .2, 50]], 'sine', .5); }
   campana() { this.tono([[1568, 1.5, 0], [2350, 1.1, 0], [3951, .5, 0], [1568, 1.2, .16]], 'sine', .34); }
   carta() { this.tono([[900, .05, 0, 260]], 'triangle', .22); }
