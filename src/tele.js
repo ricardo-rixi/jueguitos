@@ -9,6 +9,7 @@ import { CFG0, valida, panelCfg, lee } from './ajustes.js';
 import { ANIMALES, mazo, ronda } from './animales.js';
 import { Garra, COLORES } from './garra.js';
 import { Mesa, FRUTAS } from './campana.js';
+import { dobles, robables, roba } from './poderes.js';
 import { Pueblo, ROLES } from './galletas.js';
 import { Pizarra } from './dibujos.js';
 import { trazos, junta } from './lienzo.js';
@@ -31,7 +32,7 @@ const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), ot
 /* ---------- red ---------- */
 function estado() {
   const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(m && J(m.a)?.bot ? [m.a] : [], m && J(m.b)?.bot ? [m.b] : [], S.F?.js.includes(BOT) ? [BOT] : []).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
-    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F), mj: S.mj ? 1 : 0, R: S.R && { t: S.R.t, k: S.R.k, id: S.R.id, pts: S.R.pts, g: S.R.g, x: S.R.x ? 1 : 0, op: S.R.op, ver: S.R.ver ?? 0 }, sac: S.sac };
+    m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F), mj: S.mj ? 1 : 0, R: S.R && { t: S.R.t, k: S.R.k, id: S.R.id, pts: S.R.pts, g: S.R.g, x: S.R.x ? 1 : 0, op: S.R.op, ver: S.R.ver ?? 0, d: S.R.d, q: S.f === 'tabla' ? Object.fromEntries(Object.keys(S.R.pts).map((i) => [i, robables(S.R, i)])) : {} }, sac: S.sac };
 }
 let tEnv = 0; const avisa = () => { if (!tEnv) tEnv = setTimeout(() => { tEnv = 0; ultimo = ahora(); red?.enviar(estado()); }, 100); };
 function cambio() { avisa(); dibuja(); persiste(); }
@@ -71,6 +72,7 @@ function accion(j, k, v) {
   else if (k === 'cuantos' && S.f === 'cuantos' && j.id === anfitrion()) ponCuantos(+v);
   else if (k === 'seguir' && S.f === 'tabla') { if (j.id === anfitrion()) pedido = 'seguir'; }
   else if (k === 'quien' && S.f === 'esquiva' && S.F.et === 'quien' && S.F.falt.includes(v)) S.F.quien = v;
+  else if (k === 'robo' && S.f === 'tabla' && S.R && J(v)) { const R = S.R; if (roba(R, j.id, v)) { R.cola.push({ a: j.id, b: v }); cambio(); } }
   else if (k === 'gal' && S.F?.modo === 'galleta' && S.F.C && v) gallAccion(j.id, v);
   else if (k === 'dib' && S.f === 'dibuja' && S.F.P && j.id === S.F.P.dib && v?.k === S.F.P.r && Array.isArray(v.t) && ['dibuja', 'adivina'].includes(S.F.et)) S.F.tr = v.t.slice(0, 200);
   else if (k === 'adi' && S.f === 'dibuja' && v?.r === S.F.P?.r && ['dibuja', 'adivina'].includes(S.F.et)) { const x = S.F.P.prueba(j.id, String(v.t || '').slice(0, 40)); if (x === 'no') { S.F.nop[j.id] = (S.F.nop[j.id] || 0) + 1; son.tono([[240, .09, 0, 200]], 'triangle', .14); } cambio(); }
@@ -267,17 +269,18 @@ function dibuViva() {
 function pintaPiz() { requestAnimationFrame(pintaPiz); if (S.f !== 'dibuja' || !S.F?.tr) return; const c = $('#lpiz'); if (c) trazos(c, S.F.tr); }
 requestAnimationFrame(pintaPiz);
 /* ---------- Rey de los Jueguitos ---------- */
-const ponCuantos = (n) => { if (S.f === 'cuantos' && S.R?.op.includes(n)) { S.R.t = n; son.listo(); } };
+const ponCuantos = (n) => { if (S.f === 'cuantos' && S.R?.op.includes(n)) { S.R.t = n; S.R.dob = dobles(n); son.listo(); } };
 const ordenRey = () => Object.keys(S.R.pts).filter((i) => J(i)).sort((a, b) => S.R.pts[b] - S.R.pts[a]);
 async function rey(l, r) {
   for (;;) {
-    const R = S.R = { t: 0, k: 0, id: null, us: [], pts: Object.fromEntries(l.map((i) => [i, 0])), g: [], x: false, op: [3, 5, delRey(l.length).length].filter((x, i, a) => a.indexOf(x) === i && x <= delRey(l.length).length) }; const pant = (f) => { S.F = null; S.m = null; S.g = null; S.f = f; S.lim = 0; S.listos = {}; cierraGarra(); E.quitar(); E.b.visible = false; E.limpiarConfeti(); E.oculto = true; cambio(); };
+    const R = S.R = { t: 0, k: 0, id: null, us: [], pts: Object.fromEntries(l.map((i) => [i, 0])), g: [], x: false, d: 0, dob: [], rb: {}, cola: [], rob: null, op: [3, 5, delRey(l.length).length].filter((x, i, a) => a.indexOf(x) === i && x <= delRey(l.length).length) }; const pant = (f) => { S.F = null; S.m = null; S.g = null; S.f = f; S.lim = 0; S.listos = {}; cierraGarra(); E.quitar(); E.b.visible = false; E.limpiarConfeti(); E.oculto = true; cambio(); };
     pant('cuantos'); son.musica('menu'); await espera(() => R.t, 6e8, r); let mal = 0, w = null;
     while (!w) {
       l = vivos().filter((i) => on(J(i))); if (l.length < 2) return alMenu(); for (const i of l) R.pts[i] ??= 0; let d = delRey(l.length).filter((x) => !R.us.includes(x.id)); if (!d.length) { R.us = R.us.slice(-1); d = delRey(l.length).filter((x) => !R.us.includes(x.id)); }
-      const x = barajar(d)[0]; R.us.push(x.id); R.id = null; son.musica('menu'); pant('sorteo'); for (let k = 0; k < 15; k++) { const y = JUEGOS[1 + k % (JUEGOS.length - 1)], e = $('#rul'); if (e) pinta(e, cuadroRey(y)); son.tic(false); await pausa(90 + k * 9, r); }
-      R.id = x.id; son.bien(); cambio(); await pausa(2300, r); const g = x.id === 'casa' ? await impostor(l, r) : x.id === 'galleta' ? await galletas(l, r) : await fiesta(x.id, l, r); if (S.run !== r) return; if (!g) { if (++mal > 6) return alMenu(); continue; }
-      R.k++; R.g = g.filter((i) => i in R.pts); for (const i of R.g) R.pts[i]++; const o = ordenRey(), m = R.pts[o[0]], em = o.filter((i) => R.pts[i] === m); R.x = R.k >= R.t && em.length > 1; pedido = null; son.musica('menu'); if (R.k >= R.t && em.length === 1) { w = em[0]; break; } pant('tabla'); son.fanfarria(); await espera(() => pedido, R.x ? 6000 : 12000, r);
+      const x = barajar(d)[0]; R.us.push(x.id); R.id = null; R.d = 0; son.musica('menu'); pant('sorteo'); for (let k = 0; k < 15; k++) { const y = JUEGOS[1 + k % (JUEGOS.length - 1)], e = $('#rul'); if (e) pinta(e, cuadroRey(y)); son.tic(false); await pausa(90 + k * 9, r); }
+      R.id = x.id; son.bien(); cambio(); await pausa(2300, r); if (!R.x && R.dob.includes(R.k)) { R.d = 1; son.fanfarria(); cambio(); await pausa(3000, r); } const g = x.id === 'casa' ? await impostor(l, r) : x.id === 'galleta' ? await galletas(l, r) : await fiesta(x.id, l, r); if (S.run !== r) return; if (!g) { if (++mal > 6) return alMenu(); continue; }
+      R.k++; R.g = g.filter((i) => i in R.pts); for (const i of R.g) R.pts[i] += R.d ? 2 : 1; const o = ordenRey(), m = R.pts[o[0]], em = o.filter((i) => R.pts[i] === m); R.x = R.k >= R.t && em.length > 1; pedido = null; son.musica('menu'); if (R.k >= R.t && em.length === 1) { w = em[0]; break; } R.cola = []; R.rob = null; R.qui = 0; pant('tabla'); son.fanfarria(); let ti = ahora() + (R.x ? 6000 : Object.keys(R.pts).some((i) => robables(R, i).length) ? 20000 : 12000) * lento;
+      for (;;) { await espera(() => R.cola.length || pedido || ahora() > ti, 6e8, r); if (!R.cola.length) break; R.qui = 1; R.rob = R.cola.shift(); R.g = []; pedido = null; son.pum(); son.toca('uy', .7); cambio(); await pausa(3200, r); R.rob = null; cambio(); ti = Math.max(ti, ahora() + 9000 * lento); }
     }
     // Final con misterio: tercer lugar, segundo, redoble y el Rey
     const o = ordenRey(), c = J(w), n = Math.min(3, o.length), paso = (p) => { R.ver = p; cambio(); }; pant('rey'); R.ver = 0; E.oculto = false; E.letrero('¿Quién será?'); E.vitrina(o.slice(0, 3).map(J), 0); E.podio(n).forEach((p, k) => E.actores[k]?.g.position.set(...p)); E.actores.forEach((a, k) => { a.g.rotation.y = 0; a.g.visible = false; if (k) { a.clip('idle'); a.cara('neutral'); } });
@@ -289,9 +292,9 @@ async function rey(l, r) {
 }
 const cuadroRey = (x) => `<div class="rcu" style="background:${x.c}"><img src="${x.im}" alt=""><b>${x.n}</b></div>`;
 function reyHtml() {
-  const R = S.R, o = ordenRey(); if (S.f === 'cuantos') return `<div class="rfo"><img class="rco" src="h/1f451.webp" alt=""><h2>Rey de los Jueguitos</h2><p>¿Cuántos juegos van a jugar?</p><div class="rop">${R.op.map((n) => `<button data-a="cuantos" data-v="${n}"><b>${n}</b>${n === R.op.at(-1) && n > 5 ? 'Todos' : 'juegos'}</button>`).join('')}</div></div>`;
-  if (S.f === 'sorteo') return `<div class="rfo"><h2>${R.x ? '¡Empate! Juego extra' : R.k + 1 >= R.t ? (R.t > 1 ? '¡Último juego!' : 'El juego es') : `Juego ${R.k + 1} de ${R.t}`}</h2><div id="rul" class="${R.id ? 'ya' : ''}">${R.id ? cuadroRey(juego(R.id)) : ''}</div></div>`;
-  if (S.f === 'tabla') { let p = 0, a = null; return `<div class="rfo ta"><h2>Tabla de posiciones</h2><p>${R.x ? 'Hay empate, viene un juego extra' : R.k >= R.t ? 'Se acabaron los juegos' : `Van ${R.k} de ${R.t} juegos`}</p><ol class="rta n${o.length}">${o.map((i, k) => { if (R.pts[i] !== a) { p = k + 1; a = R.pts[i]; } const g = R.g.includes(i); return `<li class="${p === 1 && a ? 'pri' : ''}" style="animation-delay:${.08 * k}s"><em>${p}</em><img src="${cara(J(i).p, g ? 'alegre' : 'neutral')}" alt=""><b>${esc(J(i).n)}</b>${g ? '<u>+1</u>' : ''}<strong>${a}<small>${a === 1 ? 'juego' : 'juegos'}</small></strong></li>`; }).join('')}</ol>${R.k < R.t || R.x ? btn('seguir', 'Siguiente juego', 'oro rsi', 'seguir') : ''}</div>`; }
+  const R = S.R, o = ordenRey(); if (S.f === 'cuantos') return `<div class="rfo"><img class="rco" src="h/1f451.webp" alt=""><h2>Rey de los Jueguitos</h2><p>¿Cuántos juegos van a jugar?</p><p class="rpo">Cada quien puede <b>robar</b> un juego ganado, una sola vez. Algunas rondas valen <b>doble</b></p><div class="rop">${R.op.map((n) => `<button data-a="cuantos" data-v="${n}"><b>${n}</b>${n === R.op.at(-1) && n > 5 ? 'Todos' : 'juegos'}</button>`).join('')}</div></div>`;
+  if (S.f === 'sorteo') return `<div class="rfo"><h2>${R.x ? '¡Empate! Juego extra' : R.k + 1 >= R.t ? (R.t > 1 ? '¡Último juego!' : 'El juego es') : `Juego ${R.k + 1} de ${R.t}`}</h2><div id="rul" class="${R.id ? 'ya' : ''}">${R.id ? cuadroRey(juego(R.id)) : ''}</div>${R.d ? '<div class="rdo"><b>¡Ronda doble!</b><span>El que gane se lleva 2</span></div>' : ''}</div>`;
+  if (S.f === 'tabla') { let p = 0, a = null; return `<div class="rfo ta"><h2>Tabla de posiciones</h2><p>${R.x ? 'Hay empate, viene un juego extra' : R.k >= R.t ? 'Se acabaron los juegos' : `Van ${R.k} de ${R.t} juegos`}</p><ol class="rta n${o.length} ${R.qui ? 'qui' : ''}">${o.map((i, k) => { if (R.pts[i] !== a) { p = k + 1; a = R.pts[i]; } const g = R.g.includes(i); return `<li class="${p === 1 && a ? 'pri' : ''}" style="animation-delay:${.08 * k}s"><em>${p}</em><img src="${cara(J(i).p, g ? 'alegre' : 'neutral')}" alt=""><b>${esc(J(i).n)}</b>${g ? `<u>+${R.d ? 2 : 1}</u>` : ''}<strong>${a}<small>${a === 1 ? 'juego' : 'juegos'}</small></strong></li>`; }).join('')}</ol>${R.k < R.t || R.x ? btn('seguir', 'Siguiente juego', 'oro rsi', 'seguir') : ''}${R.rob ? `<div class="rro"><div><img src="${cara(J(R.rob.a)?.p, 'alegre')}" alt=""><i>1</i><img src="${cara(J(R.rob.b)?.p, 'triste')}" alt=""></div><b>¡${esc(J(R.rob.a)?.n)} le robó un juego a ${esc(J(R.rob.b)?.n)}!</b></div>` : ''}</div>`; }
   const u = (n) => `${n} ${n === 1 ? 'juego ganado' : 'juegos ganados'}`, v = R.ver; if (!v) return '<h2 class="rmi">¿Quién será el Rey?</h2>'; if (v === 9) return '<h2 class="rmi tam">Y el Rey de los Jueguitos es…</h2>';
   if (v === 3 || v === 2) return `<div class="rlg" data-l="${v}"><small>${v === 3 ? '3er lugar' : '2do lugar'}</small><b>${esc(J(o[v - 1])?.n || '')}</b><em>${u(R.pts[o[v - 1]])}</em></div>`; if (v === 1) return `<div class="rlg rey"><small>Rey de los Jueguitos</small><b>${esc(J(S.g).n)}</b><em>${u(R.pts[S.g])}</em></div>`;
   return `<h2 class="ganador camp" style="--c:#ffc928">${esc(J(S.g).n)}<small>Rey de los Jueguitos</small></h2><ol class="lugares rlu">${o.map((i) => `<li><b>${esc(J(i).n)}</b><span>${R.pts[i]}</span></li>`).join('')}</ol><div class="bts">${btn('fin', 'Otra vez', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</div>`;

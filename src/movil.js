@@ -124,11 +124,16 @@ function dibuViva() {
 function adivina(t) { dMis.push(t); if (dMis.length > 40) dMis.shift(); manda('adi', { r: dk, t }); vibra(20); dibuViva(); }
 function intenta(t) { t = t.trim().slice(0, 30); if (!t || !limpia(t)) return; const c = corrige(t); if (c && limpia(c) !== limpia(t)) { dProp = [t, c]; dibuViva(); } else adivina(t); }
 /* ---------- Rey de los Jueguitos ---------- */
+let robo = false;
 function reyVista(me, f, jefe) {
+  if (f !== 'tabla') robo = false;
   const R = st.R, p = R.pts[yo.id] ?? 0, lug = 1 + Object.values(R.pts).filter((x) => x > p).length, u = (n) => `${n} ${n === 1 ? 'juego' : 'juegos'}`;
   if (f === 'cuantos') return jefe ? `<section class="msj"><img src="h/1f451.webp" alt=""><h1>¿Cuántos juegos?</h1></section><footer>${R.op.map((n, i) => btn('cuantos', n === R.op.at(-1) && n > 5 ? `Todos (${n})` : u(n), ['oro', 'rosa', 'aqua'][i], n)).join('')}</footer>` : mensaje('Rey de los Jueguitos', `${esc(J(st.h)?.n)} está escogiendo cuántos juegos`, 'h/1f451.webp') + caras();
+  if (f === 'sorteo' && R.d) return mensaje('¡Ronda doble!', 'El que gane se lleva 2', 'h/1f451.webp');
   if (f === 'sorteo') { const x = R.id && juego(R.id); return x ? mensaje(x.n, 'Prepárate', x.im) : mensaje('¿Qué juego sigue?', 'Mira la laptop', 'h/1f451.webp'); }
-  if (f === 'tabla') { const g = R.g.includes(yo.id), mas = R.k < R.t || R.x; return mensaje(g ? '¡Ganaste este juego!' : `Vas en lugar ${lug}`, `Llevas ${u(p)} ${p === 1 ? 'ganado' : 'ganados'}`, img(me, g ? 'f' : 'a')) + (jefe && mas ? `<footer>${btn('seguir', 'Siguiente juego', 'oro')}</footer>` : caras()); }
+  if (f === 'tabla') { const g = R.g.includes(yo.id), mas = R.k < R.t || R.x, q = pend.some((x) => x.k === 'robo') ? [] : R.q?.[yo.id] || []; if (!q.length) robo = false;
+    if (robo) return `<section class="hmn"><div class="hct"><h1>¿A quién le robas?</h1></div><p>Le quitas un juego ganado. Solo lo puedes hacer una vez</p><div class="hvo">${q.map((i) => `<button data-a="robo" data-v="${esc(i)}"><img src="${cara(J(i)?.p || 'leon', 'neutral')}" alt=""><span>${esc(J(i)?.n)}<small>Tiene ${R.pts[i]}</small></span></button>`).join('')}</div>${btn('robar', 'Mejor no', '', 0)}</section>`;
+    return mensaje(g ? '¡Ganaste este juego!' : `Vas en lugar ${lug}`, `Llevas ${u(p)} ${p === 1 ? 'ganado' : 'ganados'}`, img(me, g ? 'f' : 'a')) + (q.length || (jefe && mas) ? `<footer>${q.length ? btn('robar', 'Robar un juego', 'rosa', 1) : ''}${jefe && mas ? btn('seguir', 'Siguiente juego', 'oro') : ''}</footer>` : caras()); }
   const v = R.ver, or = Object.keys(R.pts).sort((a, b) => R.pts[b] - R.pts[a]).indexOf(yo.id) + 1; if (![1, 4].includes(v)) return v === 9 ? mensaje('Redoble de tambores', 'Mira la laptop', 'h/1f451.webp') : v && or === v ? mensaje(v === 3 ? '¡3er lugar!' : '¡2do lugar!', `Ganaste ${u(p)}`, img(me, 'f'), 'bien') : mensaje('¿Quién será el Rey?', 'Mira la laptop', 'h/1f451.webp');
   const g = st.g === yo.id; return mensaje(g ? '¡Eres el Rey!' : `Ganó ${esc(J(st.g)?.n)}`, g ? 'Rey de los Jueguitos' : `Quedaste en lugar ${lug}`, g ? img(me, 'f') : img(me, 't'), g ? 'bien' : '') + (v === 4 && (jefe || g) ? `<footer>${btn('fin', 'Otra vez', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : caras());
 }
@@ -271,6 +276,7 @@ function toque(a, v, b) {
   if (a === 'dcol') { dc = v; dibuViva(); } if (a === 'dun') { dt.pop(); dv = dt.at(-1)?.[2].length || 0; const t = dt.at(-1); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i: Math.max(0, dt.length - 1), c: t?.[0], w: t?.[1], f: 0, p: t ? t[2].slice(0, 800) : [] }); pintaMio(); vibra(15); }
   if (a === 'dpr' && dProp) { const [t, c] = dProp; dProp = null; adivina(+v ? c : t); const x = $('#ptxt'); if (x) { x.value = ''; x.focus(); } }
   if (['gno', 'gsa', 'gac'].includes(a) && st?.F?.mo === 'galleta' && !b.classList.contains('no')) { const q = { gno: 'noche', gsa: 'salta', gac: 'acusa' }[a]; if (!pend.some((x) => x.k === 'gal' && x.v.q === q)) manda('gal', { q, r: st.F.r, x: v }); vibra(25); dibuja(); }
+  if (a === 'robar') { robo = !!+v; dibuja(); scrollTo(0, 0); } if (a === 'robo' && robo) { robo = false; manda('robo', v); vibra([40, 40, 120]); dibuja(); }
   if (a === 'empieza') empieza();
   if (a === 'libreta') { libre = !libre; if (libre) hLeidos = st.F?.pr?.[yo.id]?.chat?.length || 0; else $('#ltxt')?.blur(); dibuja(); } if (a === 'rapido') escribe(b.textContent);
   if (a === 'pron') { prn = st.tn; manda('pron', { tn: st.tn, g: +v }); dibuja(); }
