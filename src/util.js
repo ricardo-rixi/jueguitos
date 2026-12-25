@@ -2,8 +2,19 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const $ = (s, r = document) => r.querySelector(s);
 // Cambia el contenido solo si es distinto (así no se reinician animaciones ni se pierde lo escrito)
 export const pinta = (el, h) => { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; };
-export const img = (j, pose = 'a') => `i/${j.p}-${j.c}-${pose}.webp`;
-export const cara = (p, e) => `i/c-${p}-${e}.webp`;
+const conW = (j) => (j?.w > 0 ? `#w${Math.min(6, j.w)}` : '');
+export const img = (j, pose = 'a') => `i/${j.p}-${j.c}-${pose}.webp${conW(j)}`;
+/** Retrato: recibe al jugador (sale con lo que ha ganado) o solo el nombre del personaje */
+export const cara = (j, e) => `i/c-${typeof j === 'string' ? j : j?.p || 'leon'}-${e}.webp${conW(j)}`;
+export const COSAS = ['', 'un gorro de fiesta', 'unos lentes', 'un gorro de chef', 'un sombrero de copa', 'un sombrero charro', 'la corona'];
+// Las imágenes que terminan en #w3 se arman aquí: el personaje un poco más chico y encima la capa de lo que trae puesto
+const VEST = {}, baja = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+function viste(u) {
+  const m = /^i\/(c-)?([a-z]+)-(?:[A-Z]+-)?([a-z]+)\.webp#w(\d)$/.exec(u); if (!m) return null; if (VEST[u]) return VEST[u];
+  const v = VEST[u] = { url: null }; v.p = Promise.all([baja(u.split('#')[0]), baja(`w/${m[2]}-${m[1] ? 'c' : m[3]}${m[4]}.webp`)]).then(([a, b]) => new Promise((ok) => { const c = document.createElement('canvas'), W = c.width = b.naturalWidth, H = c.height = b.naturalHeight, x = c.getContext('2d'); x.drawImage(a, W * .1, H * .2, W * .8, H * .8); x.drawImage(b, 0, 0); c.toBlob((l) => { v.url = l ? URL.createObjectURL(l) : null; ok(); }, 'image/png'); })).catch(() => { delete VEST[u]; }); return v;
+}
+function revisa(i) { const u = i.getAttribute('src'); if (!u || !u.includes('#w')) return; const v = viste(u); if (!v) return; if (v.url) i.src = v.url; else v.p.then(() => { if (v.url && i.getAttribute('src') === u) i.src = v.url; }); }
+export function gorritos() { new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes') revisa(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'IMG') revisa(n); else n.querySelectorAll?.('img[src*="#w"]').forEach(revisa); } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] }); }
 export const nombre = (s) => String(s || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
 export async function despierta() { try { let w = await navigator.wakeLock?.request('screen'); document.addEventListener('visibilitychange', async () => { if (!document.hidden) try { w = await navigator.wakeLock?.request('screen'); } catch {} }); } catch {} }
 export const ICO = {

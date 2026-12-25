@@ -9,7 +9,7 @@ import { MISIONES, RONDAS } from './impostor.js';
 import { RETOS, Reto, Piloto, dibujaReto, precargaRetos, W, H } from './retos.js';
 import { conectar, limpiarCodigo } from './red.js';
 import { panelCfg, lee, CFG0 } from './ajustes.js';
-import { esc, $, pinta, img, cara, nombre, despierta, ICO } from './util.js';
+import { esc, $, pinta, img, cara, COSAS, gorritos, nombre, despierta, ICO } from './util.js';
 const K = 'jgt-yo' + (new URLSearchParams(location.search).get('yo') || ''), lee1 = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
 const yo = { id: '', n: '', p: 'leon', c: '', vib: true, ...(lee1() || {}) }; if (!yo.id) yo.id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
 const guarda = () => { try { localStorage.setItem(K, JSON.stringify(yo)); } catch {} };
@@ -23,23 +23,25 @@ function recibe(d) {
   if (d.tn !== t0 || d.f !== f0) { if (d.f === 'turno' && d.tn !== tn) { tn = d.tn; sel = null; env = ''; prn = ''; if (ladoMio()) vibra(60); } if (d.f === 'res' && f0 !== 'res' && ladoMio()) vibra(gano() ? [70, 50, 70, 50, 160] : 350); if (d.f === 'fin' && f0 !== 'fin' && ladoMio()) vibra(d.g === yo.id ? [100, 60, 100, 60, 300] : 500); if (d.f !== 'sala') conf = null; }
   if (auto) { auto = false; if (mio() && yo.n) { dentro = true; edita = false; despierta(); saludo(); } }
   if (dentro && edita && d.f !== 'sala' && mio()) edita = false;
+  { const w = mio()?.w | 0; if (w > wA && wA >= 0) { regalo = Math.min(6, w); clearTimeout(tReg); tReg = setTimeout(() => { regalo = 0; dibuja(); }, 4200); vibra([50, 40, 50, 40, 160]); if (w > 6) regalo = 0; } wA = mio() ? w : -1; }
   if (d.F) fiestaMsg(d);
   if (dentro && !edita) { const m = mio(); if (m) { vuelve = false; if (m.c !== yo.c && st.f === 'sala') { yo.c = m.c; guarda(); } entrado = true; } else if (entrado && d.sac?.includes(yo.id)) { entrado = false; dentro = false; edita = true; fuera = true; } }
   dibuja();
 }
 let gx = .5, gt = 0, gm = 0, gAviso = '', gHasta = 0, eN = 0, eT = 0, eBlo = 0, eMal = [], eYa = 0, eOps = [], cargadas = false, cN = -1, cE = '', cT = 0, cToco = 0, gBien = ''; const enF = () => (st?.F ? st.F.js.indexOf(yo.id) : -1);
+let wA = -1, regalo = 0, tReg = 0;
 let entrado = false, fuera = false, auto = true;
 const ladoMio = () => (st?.m ? (st.m.a === yo.id ? 'a' : st.m.b === yo.id ? 'b' : null) : null), gano = () => (st.u?.gol ? st.u.t === yo.id : st.u?.d === yo.id);
 
 /* ---------- pantallas ---------- */
 const btn = (a, t, c = '', v = '') => `<button data-a="${a}" data-v="${esc(v)}" class="bt ${c}">${t}</button>`;
 const mensaje = (t, s, im, c = '') => `<section class="msj ${c}">${im ? `<img src="${im}" alt="">` : ''}<h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</section>`;
-const caras = () => `<div class="caras">${['alegre', 'guino', 'enojado', 'triste'].map((e) => `<button data-a="cara" data-v="${e}" aria-label="Mandar cara ${e}"><img src="${cara(yo.p, e)}" alt=""></button>`).join('')}</div>`;
+const caras = () => `<div class="caras">${['alegre', 'guino', 'enojado', 'triste'].map((e) => `<button data-a="cara" data-v="${e}" aria-label="Mandar cara ${e}"><img src="${cara(mio() || yo, e)}" alt=""></button>`).join('')}</div>`;
 function perfil() {
   const u = $('#ui'); if (u._h !== 'perfil') { u._h = 'perfil'; u.innerHTML = `<section class="perfil"><h1>¿Quién juega?</h1><p id="fuera"></p><div id="yo"></div><label>Tu nombre<input id="nom" maxlength="10" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(yo.n)}"></label><h2>Personaje</h2><div id="gp" class="gp"></div><h2>País</h2><div id="gc" class="gc"></div></section><footer><button class="bt oro" data-a="entrar">Entrar</button></footer>`; }
   const oc = new Set((st?.js || []).filter((j) => j.i !== yo.id).map((j) => j.c)); if (!yo.c || oc.has(yo.c)) { const libre = PAISES.find((x) => !oc.has(x.id)); if (libre) yo.c = libre.id; }
   $('#fuera').textContent = fuera ? 'Saliste de la partida. Puedes volver a entrar.' : (st && st.js.length >= 8 && !mio() ? 'La sala está llena. Son 8 como máximo.' : '');
-  pinta($('#yo'), `<img src="${img(yo)}" alt="">`); pinta($('#gp'), PERSONAJES.map((x) => `<button data-a="pers" data-v="${x.id}" class="${x.id === yo.p ? 'si' : ''}" aria-pressed="${x.id === yo.p}"><img src="${cara(x.id, x.id === yo.p ? 'alegre' : 'neutral')}" alt=""><span>${x.n}</span></button>`).join(''));
+  pinta($('#yo'), `<img src="${img({ ...yo, w: mio()?.w })}" alt="">`); pinta($('#gp'), PERSONAJES.map((x) => `<button data-a="pers" data-v="${x.id}" class="${x.id === yo.p ? 'si' : ''}" aria-pressed="${x.id === yo.p}"><img src="${cara(x.id, x.id === yo.p ? 'alegre' : 'neutral')}" alt=""><span>${x.n}</span></button>`).join(''));
   pinta($('#gc'), PAISES.map((x) => `<button data-a="pais" data-v="${x.id}" class="${x.id === yo.c ? 'si' : ''}" ${oc.has(x.id) ? 'disabled' : ''}>${bandera(x.id)}<span>${x.n}</span></button>`).join(''));
 }
 function zonas(tira) {
@@ -113,7 +115,7 @@ function dibuVista(me) {
   const soy = F.dib === yo.id, D = esc(J(F.dib)?.n || ''), pal = F.pr?.[yo.id];
   if (F.et === 'fin') { const g = F.gano === yo.id, u = F.gano && soy; return mensaje(g || u ? '¡Punto para ti!' : F.gano ? `${esc(J(F.gano)?.n)} le atinó` : 'Nadie le atinó', `Era ${esc(F.pal)}. Llevas ${F.pts[yo.id] ?? 0} de ${F.meta}`, img(me, g || u ? 'f' : 't')) + caras(); }
   if (soy) { if (F.et === 'adivina') return mensaje('Se acabó tu tiempo', 'A ver si le atinan', img(me)); if (F.et === 'lista') return `<section class="msj pmi"><p>Tienes que dibujar</p><h1 class="${pal?.length > 11 ? 'lar' : ''}">${esc(pal)}</h1><p>¡Prepárate!</p></section>`; return `<section class="hmn pdi"><div class="hct"><h1>${esc(pal)}</h1><strong id="hseg"></strong></div><canvas id="mpiz" width="700" height="770"></canvas><div class="pco">${COLORES_D.map((c) => `<button data-a="dcol" data-v="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}<button data-a="dun" class="pbo" aria-label="Deshacer">${FLE}</button></div></section>`; }
-  if (!F.ad?.includes(yo.id)) return mensaje('Mira la laptop', 'Entras en la próxima ronda', img(me)) + caras(); if (F.et === 'lista') return mensaje(`Dibuja ${D}`, 'Prepárate para adivinar', cara(J(F.dib)?.p || 'leon', 'neutral'));
+  if (!F.ad?.includes(yo.id)) return mensaje('Mira la laptop', 'Entras en la próxima ronda', img(me)) + caras(); if (F.et === 'lista') return mensaje(`Dibuja ${D}`, 'Prepárate para adivinar', cara(J(F.dib), 'neutral'));
   return `<section class="hmn pad"><div class="hct"><h1>¿Qué es?</h1><strong id="hseg"></strong></div><form id="pfor"><input id="ptxt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none" enterkeyhint="send" placeholder="Escribe qué es" aria-label="Escribe qué es"><button class="bt oro">Mandar</button></form><div id="ppr"></div><div id="pmi"></div></section>`;
 }
 /** Lo que cambia mientras se escribe, sin tocar el cuadro de texto */
@@ -132,7 +134,7 @@ function reyVista(me, f, jefe) {
   if (f === 'sorteo' && R.d) return mensaje('¡Ronda doble!', 'El que gane se lleva 2', 'h/1f451.webp');
   if (f === 'sorteo') { const x = R.id && juego(R.id); return x ? mensaje(x.n, 'Prepárate', x.im) : mensaje('¿Qué juego sigue?', 'Mira la laptop', 'h/1f451.webp'); }
   if (f === 'tabla') { const g = R.g.includes(yo.id), mas = R.k < R.t || R.x, q = pend.some((x) => x.k === 'robo') ? [] : R.q?.[yo.id] || []; if (!q.length) robo = false;
-    if (robo) return `<section class="hmn"><div class="hct"><h1>¿A quién le robas?</h1></div><p>Le quitas un juego ganado. Solo lo puedes hacer una vez</p><div class="hvo">${q.map((i) => `<button data-a="robo" data-v="${esc(i)}"><img src="${cara(J(i)?.p || 'leon', 'neutral')}" alt=""><span>${esc(J(i)?.n)}<small>Tiene ${R.pts[i]}</small></span></button>`).join('')}</div>${btn('robar', 'Mejor no', '', 0)}</section>`;
+    if (robo) return `<section class="hmn"><div class="hct"><h1>¿A quién le robas?</h1></div><p>Le quitas un juego ganado. Solo lo puedes hacer una vez</p><div class="hvo">${q.map((i) => `<button data-a="robo" data-v="${esc(i)}"><img src="${cara(J(i), 'neutral')}" alt=""><span>${esc(J(i)?.n)}<small>Tiene ${R.pts[i]}</small></span></button>`).join('')}</div>${btn('robar', 'Mejor no', '', 0)}</section>`;
     return mensaje(g ? '¡Ganaste este juego!' : `Vas en lugar ${lug}`, `Llevas ${u(p)} ${p === 1 ? 'ganado' : 'ganados'}`, img(me, g ? 'f' : 'a')) + (q.length || (jefe && mas) ? `<footer>${q.length ? btn('robar', 'Robar un juego', 'rosa', 1) : ''}${jefe && mas ? btn('seguir', 'Siguiente juego', 'oro') : ''}</footer>` : caras()); }
   const v = R.ver, or = Object.keys(R.pts).sort((a, b) => R.pts[b] - R.pts[a]).indexOf(yo.id) + 1; if (![1, 4].includes(v)) return v === 9 ? mensaje('Redoble de tambores', 'Mira la laptop', 'h/1f451.webp') : v && or === v ? mensaje(v === 3 ? '¡3er lugar!' : '¡2do lugar!', `Ganaste ${u(p)}`, img(me, 'f'), 'bien') : mensaje('¿Quién será el Rey?', 'Mira la laptop', 'h/1f451.webp');
   const g = st.g === yo.id; return mensaje(g ? '¡Eres el Rey!' : `Ganó ${esc(J(st.g)?.n)}`, g ? 'Rey de los Jueguitos' : `Quedaste en lugar ${lug}`, g ? img(me, 'f') : img(me, 't'), g ? 'bien' : '') + (v === 4 && (jefe || g) ? `<footer>${btn('fin', 'Otra vez', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : caras());
@@ -141,8 +143,8 @@ function reyVista(me, f, jefe) {
 function esqVista(me) {
   const F = st.F, f = st.f; if (f === 'intro') return mensaje('¡Esquiva!', 'Pónganse frente a la laptop, uno a la vez. Que nada toque tu cuerpo', 'p/equis.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
   if (F.et === 'camara') return mensaje('Preparando la cámara', 'Si la laptop pregunta, toca Permitir', 'p/equis.webp'); if (F.et === 'sincam') return mensaje('No se pudo usar la cámara', 'Mira la laptop', img(me, 't'));
-  if (F.et === 'quien') { const p = pend.find((x) => x.k === 'quien'); return `<section class="hmn"><div class="hct"><h1>¿Quién está frente a la cámara?</h1></div><div class="hvo">${F.falt.map((i) => `<button data-a="quien" data-v="${esc(i)}" class="${p ? (p.v === i ? 'hna' : 'gris') : ''}"><img src="${cara(J(i)?.p || 'leon', 'alegre')}" alt=""><span>${esc(J(i)?.n)}</span></button>`).join('')}</div></section>`; }
-  const n = esc(J(F.tu)?.n || ''); if (F.tu === yo.id) return mensaje('Es tu turno', 'Deja el celular y mira la laptop', img(me)); return mensaje(`Turno de ${n}`, `Lleva ${F.pts[F.tu] || 0}`, cara(J(F.tu)?.p || 'leon', 'neutral')) + caras();
+  if (F.et === 'quien') { const p = pend.find((x) => x.k === 'quien'); return `<section class="hmn"><div class="hct"><h1>¿Quién está frente a la cámara?</h1></div><div class="hvo">${F.falt.map((i) => `<button data-a="quien" data-v="${esc(i)}" class="${p ? (p.v === i ? 'hna' : 'gris') : ''}"><img src="${cara(J(i), 'alegre')}" alt=""><span>${esc(J(i)?.n)}</span></button>`).join('')}</div></section>`; }
+  const n = esc(J(F.tu)?.n || ''); if (F.tu === yo.id) return mensaje('Es tu turno', 'Deja el celular y mira la laptop', img(me)); return mensaje(`Turno de ${n}`, `Lleva ${F.pts[F.tu] || 0}`, cara(J(F.tu), 'neutral')) + caras();
 }
 /* ---------- infla el globo ---------- */
 let gk = '', gToc = 0, gMan = 0, gRol = '', gEv = -1, gAv = '', gAvh = 0; const miEq = () => st?.F?.eq?.find((e) => e.m.includes(yo.id));
@@ -176,7 +178,7 @@ function esconVista(me) {
 }
 /* ---------- impostor ---------- */
 let libre = false, hEt = '', hCar = false, hLeidos = 0, seguro = '', rt = null, hechos = '';
-const qn = (i) => esc(st.F.bots?.[i]?.n || J(i)?.n || ''), qi = (i) => st.F.bots?.[i]?.im || cara(J(i)?.p || 'leon', 'neutral'), mando = (q) => pend.find((x) => x.k === 'cas' && x.v.q === q)?.v, lista = (l) => l.map(qn).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const qn = (i) => esc(st.F.bots?.[i]?.n || J(i)?.n || ''), qi = (i) => st.F.bots?.[i]?.im || cara(J(i), 'neutral'), mando = (q) => pend.find((x) => x.k === 'cas' && x.v.q === q)?.v, lista = (l) => l.map(qn).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function casaMsg(d) {
   const F = d.F; if (!hCar) { hCar = true; precargaRetos(); } if (d.f === 'intro') { hLeidos = 0; libre = false; hEt = ''; seguro = ''; rt = null; hechos = ''; }
   const e = F.et + F.r + (F.k || ''); if (d.f === 'casa' && e !== hEt) { hEt = e; seguro = ''; if (['quieren', 'habla', 'vota'].includes(F.et) || (F.et === 'turno' && F.tu === yo.id)) vibra(45); } if (d.f === 'final') libre = false; if (libre) hLeidos = F.pr?.[yo.id]?.chat?.length || 0;
@@ -245,6 +247,7 @@ function mueveGarra() { const n = ahora(), dt = Math.min(.1, (n - ga) / 1000); g
 setInterval(mueveGarra, 25);
 function paraGarra() { if (!gd) return; gd = 0; for (const b of document.querySelectorAll('#riel .ap')) b.classList.remove('ap'); red?.enviar({ t: 'x', id: yo.id, x: +gx.toFixed(4) }); }
 function dibuja() {
+  pinta($('#reg'), regalo && mio() ? `<div><img src="${cara({ ...mio(), w: regalo }, 'alegre')}" alt=""><h1>¡Te ganaste ${COSAS[regalo]}!</h1></div>` : '');
   const u = $('#ui'), hay = st && ahora() - visto < 7000; $('#red').hidden = !cod || hay; $('#red').textContent = st ? 'Se perdió la laptop. Buscándola…' : 'Buscando la laptop…';
   if (!cod) { pinta(u, `<section class="msj"><h1 class="logo">Jueguitos</h1><p>Escribe el código que sale en la laptop</p><input id="cod" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" aria-label="Código"></section><footer>${btn('cod', 'Entrar', 'oro')}</footer>`); return; }
   const jefe = st?.h === yo.id && dentro && !edita; $('#eng').hidden = !dentro || edita || !st; $('#panel').hidden = !panel;
@@ -292,7 +295,7 @@ function elige(a) {
   dibuja();
 }
 export async function movil() {
-  document.body.className = 'movil'; document.body.innerHTML = `<main id="ui"></main><button id="eng" data-a="ajustes" aria-label="Ajustes" hidden>${ICO.engrane}</button><div id="red" hidden></div><div id="libreta" hidden></div><div id="panel" hidden></div>`; document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'pfor') { const x = $('#ptxt'), v = x.value; x.value = ''; intenta(v); return; } const t = $('#ltxt'); if (t) { escribe(t.value); t.value = ''; } });
+  document.body.className = 'movil'; gorritos(); document.body.innerHTML = `<main id="ui"></main><button id="eng" data-a="ajustes" aria-label="Ajustes" hidden>${ICO.engrane}</button><div id="red" hidden></div><div id="reg"></div><div id="libreta" hidden></div><div id="panel" hidden></div>`; document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'pfor') { const x = $('#ptxt'), v = x.value; x.value = ''; intenta(v); return; } const t = $('#ltxt'); if (t) { escribe(t.value); t.value = ''; } });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) toque(b.dataset.a, b.dataset.v, b); }); document.addEventListener('input', (e) => { if (e.target.id === 'nom') { yo.n = e.target.value; e.target.classList.remove('falta'); } if (e.target.id === 'cod') e.target.value = limpiarCodigo(e.target.value); });
   let ag = false, dd = null, dl = null; addEventListener('pointerdown', (e) => { if (e.target.id === 'mpiz' && !dOn) { e.preventDefault(); dl = e.pointerId; lapiz(e, 'abajo'); return; } if (e.target.closest?.('#inflar')) { e.preventDefault(); inflaMas(); return; } if (e.target.closest?.('#amarrar')) { e.preventDefault(); manda('glo', { jk: gk }); vibra(40); return; } if (e.target.id === 'reto' && dd === null) { dd = e.pointerId; e.preventDefault(); dedo(e, 'abajo'); } else if (e.target.id === 'reto' && rt?.j.id === 'rueda') dedo(e, 'abajo'); const ti = e.target.closest?.('[data-a=tira]'); if (ti) toque('tira', '', ti); if (e.target.closest?.('#campana') && st?.F?.et === 'juega' && !cToco) { cToco = 1; manda('campana', { n: st.F.n, ms: Math.round(performance.now() - cT) }); vibra(60); dibuja(); setTimeout(() => { cToco = 0; dibuja(); }, 1600); } const gb = e.target.closest?.('#riel [data-d]'); if (gb) { e.preventDefault(); ag = true; gd = +gb.dataset.d; ga = ahora(); gb.classList.add('ap'); vibra(10); } }); addEventListener('pointermove', (e) => { if (dOn && e.pointerId === dl) { for (const q of e.getCoalescedEvents?.() || [e]) lapiz(q, 'mueve'); return; } if (e.pointerId === dd) dedo(e, 'mueve');  }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, (e) => { if (dOn && e.pointerId === dl) lapiz(e, 'arriba'); if (ag) { ag = false; paraGarra(); } if (e.pointerId === dd) { dd = null; dedo(e, 'arriba'); } });
   addEventListener('hashchange', () => { if (limpiarCodigo(location.hash) !== cod) location.reload(); }); if (location.hash) cod = limpiarCodigo(location.hash.slice(1)); if (cod.length !== 6) cod = '';

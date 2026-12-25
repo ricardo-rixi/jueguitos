@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dibujarKit } from './datos.js';
+import { gorro } from './gorros.js'; import { dibujarKit } from './datos.js';
 const SC = 8000; let D = null;
 const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array, u32: Uint32Array };
 export async function cargarElenco(url, prog) {
@@ -31,7 +31,7 @@ const guante = new THREE.MeshStandardMaterial({ color: '#f4fffc', roughness: .5 
 const CARAS = ['neutral', 'alegre', 'enojado', 'triste', 'guino'], CERRADA = { enojado: 1, triste: 1 };
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vector3();
 export class Muneco {
-  constructor(id, kit, num = '10', { guantes = false, puno = '#ff2f92', sombra = true } = {}) {
+  constructor(id, kit, num = '10', { guantes = false, puno = '#ff2f92', sombra = true, w = 0 } = {}) {
     this.g = new THREE.Group(); this.id = id; const nb = D.nb, huesos = Array.from({ length: nb }, () => new THREE.Bone()); huesos.forEach((b) => this.g.add(b));
     this.h = huesos; this.sk = new THREE.Skeleton(huesos, D.inv); this.m = {};
     const add = (k, geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = sombra && k !== 'kit'; this.g.add(m); this.m[k] = m; return m; };
@@ -39,8 +39,10 @@ export class Muneco {
     this.tex = new THREE.CanvasTexture(dibujarKit(kit, num)); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
     this.km = new THREE.MeshStandardMaterial({ map: this.tex, roughness: .8 }); add('kit', D.sh.jersey, this.km);
     if (guantes) { add('gu', D.sh.glove, guante); this.pm = new THREE.MeshStandardMaterial({ color: puno, roughness: .6 }); add('pu', D.sh.cuff, this.pm); }
-    this.cara('neutral'); this.act = null; this.ant = null; this.mez = 1; this.clip('idle', { fade: 0 }); this.t0 = Math.random() * 5; this.paso(0);
+    this.viste(w); this.cara('neutral'); this.act = null; this.ant = null; this.mez = 1; this.clip('idle', { fade: 0 }); this.t0 = Math.random() * 5; this.paso(0);
   }
+  /** Le pone lo que ha ganado. Va pegado al hueso de la cabeza */
+  viste(w) { if (this.w === w) return; this.w = w; this.go?.removeFromParent(); const x = gorro(this.id, w); this.go = null; if (x) { const i = D.idx['c_head.x'], o = this.go = new THREE.Group(); o.add(x); o.matrixAutoUpdate = false; o.matrix.copy(D.inv[i]); this.h[i].add(o); } }
   cara(e) { this.exp = e; for (const c of CARAS) if (this.m[c]) this.m[c].visible = c === e; const s = !!this.m.shut; if (this.m.open) this.m.open.visible = !(s && CERRADA[e]); if (s) this.m.shut.visible = !!CERRADA[e]; }
   clip(n, { fade = .18, vel = 1, desde = 0 } = {}) { this.ant = this.act; this.act = { c: D.clips[n], n, t: desde, vel }; this.mez = fade ? 0 : 1; this.fade = fade || 1; }
   muestra(a, i, p, q) {
