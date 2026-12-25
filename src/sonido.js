@@ -27,6 +27,8 @@ export class Sonido {
   sopla(u) { this.tono([[260 + 420 * u, .06, 0, 330 + 520 * u]], 'triangle', .16); }
   pum() { if (!this.c) return; const n = this.c.sampleRate * .3, b = this.c.createBuffer(1, n, this.c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9); const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; g.gain.value = .8; s.connect(g).connect(this.ge); s.start(); this.tono([[180, .18, 0, 50]], 'sine', .5); }
   chico() { this.tono([[620, .4, 0, 210], [500, .3, .3, 120]], 'sawtooth', .1); }
+  /** Redoble de tambores de `s` segundos que termina en platillo */
+  redoble(s) { if (!this.c) return; const R = this.c.sampleRate, n = Math.floor(R * (s + 1.6)), b = this.c.createBuffer(1, n, R), d = b.getChannelData(0); let t = 0; while (t < s) { const f = t / s, v = .22 + .6 * f * f, i0 = Math.floor(t * R), l = Math.floor(R * .07); for (let i = 0; i < l && i0 + i < n; i++) d[i0 + i] += ((Math.random() * 2 - 1) * .75 + Math.sin(i / R * 6.283 * 185) * .5) * Math.exp(-i / l * 6) * v * (.8 + Math.random() * .4); t += .062 - .02 * f; } for (let i = Math.floor(s * R); i < n; i++) { const u = (i - s * R) / R; d[i] += (Math.random() * 2 - 1) * Math.exp(-u * 3.2) * .55 + Math.sin(u * 6.283 * 62) * Math.exp(-u * 9) * .9; } const q = this.c.createBufferSource(), g = this.c.createGain(); q.buffer = b; g.gain.value = .75; q.connect(g).connect(this.ge); q.start(); }
   foto() { this.tono([[2400, .03, 0], [1500, .05, .05], [900, .05, .1]], 'square', .16); }
   latido() { this.tono([[90, .12, 0, 60], [80, .16, .2, 50]], 'sine', .5); }
   campana() { this.tono([[1568, 1.5, 0], [2350, 1.1, 0], [3951, .5, 0], [1568, 1.2, .16]], 'sine', .34); }
