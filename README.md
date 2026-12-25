@@ -18,7 +18,7 @@ Minijuegos para la tele. La computadora muestra el juego y cada celular es un co
 - **Escondidas** (listo): de 2 a 8. Uno busca y los demás escogen en secreto uno de 6 lugares. Quien busca tiene 4 oportunidades (3 si son 2 o 3 jugadores) y gana 1 punto por encontrado. Quien se salva gana 2. Gana quien llegue a 10.
 - **Infla el globo** (listo): de 2 a 8, en parejas. Uno infla tocando rápido y el otro amarra; a medio minuto cambian. Dura 1 minuto y gana quien haga más globos sin que truenen ni queden chiquitos. Con 2 personas es uno contra otro y si falta alguien entra un animal.
 - **Dibuja y adivina** (listo): de 2 a 8. Uno dibuja en su celular una palabra secreta en 15 segundos y se ve en la laptop. Los demás escriben qué es, con corrector, y tienen 20 segundos más. El primero que atina y quien dibujó ganan 1 punto. Se gana con 6. Las palabras están en `src/dibujos.js`.
-- **El ladrón de galletas**: roles secretos (ladrón, abuelita, detective y vecinos). De noche roban, de día platican y el detective acusa. De 2 a 8, con animales de relleno.
+- **El ladrón de galletas**: roles secretos (ladrón, abuelita, detective y vecinos). De noche roban, de día platican y el detective acusa. Todos sentados en círculo en una sala con chimenea (`src/sala.js`).
 - **¡Esquiva!** (listo): de 1 a 8, con la cámara de la laptop. Pasa una persona a la vez y tiene 3 segundos para que las cosas de la pantalla no toquen su cuerpo. Cada vez es más difícil y hay 3 vidas. El video y las fotos no salen de la laptop. Detector de cuerpo: MediaPipe Pose de Google (licencia Apache 2.0), en la carpeta `v`.
 - **Rey de los Jueguitos** (listo): torneo de 3, 5 o todos los juegos, al azar y sin repetir. Después de cada juego sale la tabla de posiciones y gana quien gane más juegos. Si hay empate se juega uno extra. Entre juegos cada quien puede robar un juego ganado (una vez por torneo) y más o menos 1 de cada 3 rondas vale doble (`src/poderes.js`). La lista de juegos está en `src/juegos.js`.
 - **Gorritos** (listo): cada juego ganado le pone algo nuevo al personaje: gorro de fiesta, lentes, gorro de chef, sombrero de copa, sombrero charro y corona. Los modelos están en `src/gorros.js` y las capas de los retratos en `w/`.
@@ -28,3 +28,10 @@ Minijuegos para la tele. La computadora muestra el juego y cada celular es un co
 `npm install`, cambia lo que quieras en `src/` y corre `npm run construir`. `npm run prueba` revisa las reglas de la tanda y del torneo.
 
 Los personajes, la música y los efectos tienen licencia de Envato para este proyecto. No se pueden sacar de aquí para usarse en otro lado.
+
+## Bots
+Conejo, panda, pato y tigre (y otros personajes si hacen falta más). En el menú se escoge cuántos; en automático entran solo los que falten.
+
+En Dibuja y adivina los bots reconocen dibujos con una red neuronal chiquita que corre en la laptop (`src/ojo.js`, archivos en `o/`):
+- Modelo: [machine-learning-experiments](https://github.com/trekhleb/machine-learning-experiments) de Oleksii Trekhleb, licencia MIT, recortado y en 8 bits.
+- Dibujos del bot: The Quick, Draw! Dataset, de Google, licencia CC BY 4.0, convertidos a trazos.

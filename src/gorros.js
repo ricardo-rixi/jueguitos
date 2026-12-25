@@ -1,7 +1,7 @@
 // Cosas que se ponen los personajes según cuántos juegos han ganado
 import * as THREE from 'three';
 /** Dónde queda el gorro en cada cabeza: altura, qué tan atrás y tamaño. ojos: altura, frente y separación */
-const CAB = { leon: [2.98, .0, .96, 2.43, .66], zorro: [2.84, .02, .84, 2.44, .66], lobo: [2.71, .0, .92, 2.42, .54], toro: [2.95, .02, .95, 2.5, .53], gato: [2.86, .0, .92, 2.43, .68], elefante: [2.83, .02, 1, 2.45, .62] };
+const CAB = { leon: [2.98, .0, .96, 2.43, .66], zorro: [2.84, .02, .84, 2.44, .66], lobo: [2.71, .0, .92, 2.42, .54], toro: [2.95, .02, .95, 2.5, .53], gato: [2.86, .0, .92, 2.43, .68], elefante: [2.83, .02, 1, 2.45, .62], conejo: [2.73, .0, .8, 2.34, .56], panda: [2.73, .0, .9, 2.33, .6], pato: [2.74, .0, .9, 2.37, .56], tigre: [2.86, .0, .92, 2.36, .66] };
 const M = {}, mat = (n, o) => M[n] ||= new THREE.MeshStandardMaterial({ roughness: .55, ...o }), malla = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
 const torno = (p, s = 40) => new THREE.LatheGeometry(p.map((a) => new THREE.Vector2(...a)), s), G = {}, geo = (n, f) => G[n] ||= f();
 const HAZ = {

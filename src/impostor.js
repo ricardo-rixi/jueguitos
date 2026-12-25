@@ -34,6 +34,11 @@ export class Casa {
     if (mis?.t === 'otra' && this.at.includes(mis.i)) { if (malos.includes(mis.i)) { this.doble = true; this.cumplio = true; } this.mision = null; }
     this.dano = Math.min(d, this.vida); this.vida -= this.dano; this.hist.push({ r: this.r, p: this.pide, q: this.at.map((i) => ({ i, m: this.sale[i] === 'mal', f: this.fallos[i] })) }); this.ultimas = { at: [...this.at], malos }; if (!this.vida) this.fin = 'imp'; return malos;
   }
+  /** Jugando solo de impostor no hay personas que acusen: los animales se fijan en quién ha fallado dos veces. Devuelve a quién acusan */
+  sospechan() {
+    if (this.gente.length > 1 || !this.esImp(this.gente[0])) return undefined; const c = {}; for (const h of this.hist) for (const q of h.q) if (q.m && this.vivos.includes(q.i) && !this.libres?.includes(q.i)) c[q.i] = (c[q.i] || 0) + 1;
+    const l = Object.keys(c).sort((a, b) => c[b] - c[a]), x = l[0]; if (!x || !this.ultimas.malos.length || Math.random() > [0, .08, .3, .5, .7][Math.min(4, c[x])]) return null; if (!this.esImp(x)) (this.libres ||= []).push(x); return x;
+  }
   discuten(vot) { const s = vot.filter((i) => this.quiere[i] === 1).length; return this.chicos ? s > 0 : s > vot.length / 2; }
   /** De vez en cuando sale una misión en un solo celular, a veces para un inocente y a veces para el impostor */
   daMision(vot) {
@@ -43,9 +48,9 @@ export class Casa {
   }
   vota(i, x) { if (this.voto[i] !== undefined || (x !== 'nadie' && (!this.vivos.includes(x) || x === i)) || (this.chicos && x !== 'nadie' && !this.quedan[i])) return false; this.voto[i] = x; this.orden.push(i); return true; }
   /** Cuenta los votos. Devuelve a los acusados: [{x, imp, de}] */
-  juicio(vot) {
+  juicio(vot, fijo) {
     const n = {}; for (const i of vot) { const x = this.voto[i]; if (x && x !== 'nadie') n[x] = (n[x] || 0) + 1; } this.cuenta = n; let a = [];
-    if (this.chicos) a = vot.filter((i) => this.voto[i] && this.voto[i] !== 'nadie').map((i) => { this.quedan[i]--; return { x: this.voto[i], de: i }; }).filter((q, k, l) => l.findIndex((z) => z.x === q.x) === k); else { const x = Object.keys(n).find((j) => n[j] > vot.length / 2); if (x) a = [{ x, de: null }]; }
+    if (fijo !== undefined) a = fijo ? [{ x: fijo, de: null }] : []; else if (this.chicos) a = vot.filter((i) => this.voto[i] && this.voto[i] !== 'nadie').map((i) => { this.quedan[i]--; return { x: this.voto[i], de: i }; }).filter((q, k, l) => l.findIndex((z) => z.x === q.x) === k); else { const x = Object.keys(n).find((j) => n[j] > vot.length / 2); if (x) a = [{ x, de: null }]; }
     for (const q of a) { q.imp = this.esImp(q.x); if (q.imp) { this.descubiertos.push(q.x); this.vivos = this.vivos.filter((i) => i !== q.x); if (this.mision?.i === q.x && this.mision.t === 'otra') this.mision = null; if (this.sem?.x === q.x) this.sem = null; q.gano = q.de; } }
     if (a.some((q) => !q.imp)) this.vida = Math.max(0, this.vida - (this.chicos ? a.filter((q) => !q.imp).length : 1));
     const m = this.mision; this.cumplio = false; if (m && m.t !== 'otra') { const v = this.voto, ok = { votaX: v[m.i] === m.x, dosX: (n[m.x] || 0) >= 2, ami: (n[m.i] || 0) > 0, ultimo: this.orden.length > 1 && this.orden.at(-1) === m.i, nadie: !a.length, limpio: !(n[m.i] || 0), inocente: a.some((q) => !q.imp) }[m.t]; if (ok) { this.cumplio = true; if (this.esImp(m.i)) this.doble = true; else if (this.vida) this.vida = Math.min(VIDA, this.vida + 1); } this.mision = null; }

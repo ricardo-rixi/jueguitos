@@ -2,6 +2,7 @@
 export const PERSONAJES = [
   { id: 'leon', n: 'León' }, { id: 'zorro', n: 'Zorro' }, { id: 'lobo', n: 'Lobo' },
   { id: 'toro', n: 'Toro' }, { id: 'gato', n: 'Gato' }, { id: 'elefante', n: 'Elefante' },
+  { id: 'conejo', n: 'Conejo' }, { id: 'panda', n: 'Panda' }, { id: 'pato', n: 'Pato' }, { id: 'tigre', n: 'Tigre' },
 ];
 // p = patrón, c = [fondo, detalle, borde, número]
 export const PAISES = [

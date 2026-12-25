@@ -9,7 +9,7 @@ import { MISIONES, RONDAS } from './impostor.js';
 import { RETOS, Reto, Piloto, dibujaReto, precargaRetos, W, H } from './retos.js';
 import { conectar, limpiarCodigo } from './red.js';
 import { panelCfg, lee, CFG0 } from './ajustes.js';
-import { esc, $, pinta, img, cara, COSAS, gorritos, nombre, despierta, ICO } from './util.js';
+import { esc, $, pinta, img, cara, eligeBots, COSAS, gorritos, nombre, despierta, ICO } from './util.js';
 const K = 'jgt-yo' + (new URLSearchParams(location.search).get('yo') || ''), lee1 = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
 const yo = { id: '', n: '', p: 'leon', c: '', vib: true, ...(lee1() || {}) }; if (!yo.id) yo.id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
 const guarda = () => { try { localStorage.setItem(K, JSON.stringify(yo)); } catch {} };
@@ -57,8 +57,8 @@ function vista() {
   const f = st.f, l = ladoMio(), jefe = st.h === yo.id, m = st.m, me = mio(), h = J(st.h);
   if (f === 'sala') {
     if (!jefe) return mensaje('Estás dentro', `${esc(h?.n)} está eligiendo el juego`, img(me)) + caras() + `<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
-    const v = st.js.filter((j) => j.o).length; const ab = pend.filter((x) => x.k === 'abre').at(-1)?.v ?? st.mj; if (ab) return `<section class="elige"><h1>Juegos</h1><div class="cua2">${JUEGOS.map((x) => `<button data-a="jugar" data-v="${x.id}" class="${v < x.min ? 'no' : ''}" ${v < x.min ? 'disabled' : ''} style="background:${x.c}"><img src="${x.im}" alt=""><span>${x.n}</span></button>`).join('')}</div></section><footer>${btn('abre', 'Regresar', '', 0)}</footer>`;
-    return `<section class="elige"><h1>¿Qué jugamos?</h1><button data-a="abre" data-v="1" class="gjg"><img class="g1" src="g/aqua.webp" alt=""><img class="g2" src="p/buho-m.webp" alt=""><img class="g3" src="p/panda-m.webp" alt=""><img class="g0" src="i/portada.webp" alt=""><span>Juegos</span></button><div class="dto"><button data-a="jugar" data-v="torneo" class="${v < 3 ? 'no' : ''}" ${v < 3 ? 'disabled' : ''}>${ICO.copa}<span>Torneo de penales<small>${v < 3 ? 'Desde 3 jugadores' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="rey" class="re ${v < 2 ? 'no' : ''}" ${v < 2 ? 'disabled' : ''}><img src="h/1f451.webp" alt=""><span>Rey de los Jueguitos<small>${v < 2 ? 'Desde 2 jugadores' : 'Torneo de juegos'}</small></span></button></div></section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
+    const v = st.js.filter((j) => j.o).length; const nb = pend.filter((x) => x.k === 'bots').at(-1)?.v ?? st.cfg?.bots ?? -1, ab = pend.filter((x) => x.k === 'abre').at(-1)?.v ?? st.mj; if (ab) return `<section class="elige"><h1>Juegos</h1>${eligeBots(nb)}<div class="cua2">${JUEGOS.map((x) => `<button data-a="jugar" data-v="${x.id}" class="${v < x.min ? 'no' : ''}" ${v < x.min ? 'disabled' : ''} style="background:${x.c}"><img src="${x.im}" alt=""><span>${x.n}</span></button>`).join('')}</div></section><footer>${btn('abre', 'Regresar', '', 0)}</footer>`;
+    return `<section class="elige"><h1>¿Qué jugamos?</h1><button data-a="abre" data-v="1" class="gjg"><img class="g1" src="g/aqua.webp" alt=""><img class="g2" src="p/buho-m.webp" alt=""><img class="g3" src="p/panda-m.webp" alt=""><img class="g0" src="i/portada.webp" alt=""><span>Juegos</span></button><div class="dto"><button data-a="jugar" data-v="torneo" class="">${ICO.copa}<span>Torneo de penales<small>${v < 3 ? 'Con bots' : `Eliminatoria de ${v}`}</small></span></button><button data-a="jugar" data-v="rey" class="re"><img src="h/1f451.webp" alt=""><span>Rey de los Jueguitos<small>Torneo de juegos</small></span></button></div>${eligeBots(nb)}</section>${caras()}<footer>${btn('editar', 'Cambiar personaje')}</footer>`;
   }
   if (st.R && ['cuantos', 'sorteo', 'tabla', 'rey'].includes(f)) return reyVista(me, f, jefe);
   if (f === 'llave') return mensaje(esc(st.T.n), turnoTorneo(), img(me)) + (jefe ? `<footer>${btn('seguir', 'Continuar', 'oro')}</footer>` : caras());
@@ -94,9 +94,9 @@ function gallVista(me) {
   const R = ROLG[P.rol] || ROLG.vecino; if (F.et === 'papel') return mensaje(R[0], R[1], R[2]); const caritas = (l, a, s) => `<div class="hvo">${l.map((i) => `<button data-a="${a}" data-v="${esc(i)}" class="${s === i ? 'hna' : s ? 'gris' : ''}" ${s ? 'disabled' : ''}><img src="${qi(i)}" alt=""><span>${qn(i)}</span></button>`).join('')}</div>`;
   if (!F.viv.includes(yo.id)) { const h = (P.hist || []).at(-1); return `<section class="hmn gfu"><div class="hct"><h1>Te quedaste sin galletas</h1></div><p>${F.et === 'noche' ? 'Todos duermen. En la mañana ves aquí lo que pasó' : 'Shhh, no le digas a nadie:'}</p>${F.et === 'noche' ? '<img class="glu" src="h/1f31b.webp" alt="">' : h ? escena(h) : ''}</section>${caras()}`; }
   if (F.et === 'noche') { const s = P.sel || manG('noche'), t = { ladron: ['¿A quién le robas?', 'Le quitas todas sus galletas'], abuela: ['¿A quién salvas?', 'Le regalas galletas esta noche'], detective: ['¿Quién se te hace raro?', 'Nada más lo ves tú'], vecino: ['¿Quién se te hace raro?', 'Nada más lo ves tú'] }[P.rol]; return `<section class="hmn"><div class="hct"><h1>${s ? 'Listo' : t[0]}</h1>${seg}</div><p>${s ? 'Escogiste a ' + qn(s) : t[1]}</p>${caritas(P.bl, 'gno', s)}</section>`; }
-  if (F.et === 'habla') { const s = F.sal.includes(yo.id) || pend.some((x) => x.k === 'gal' && x.v.q === 'salta'); return `<section class="hmn"><div class="hct"><h1>Platiquen</h1>${seg}</div><p>¿Quién es el ladrón?</p>${btn('gsa', s ? 'Esperando a los demás' : 'Saltar', 'gch ' + (s ? 'no' : ''))}</section>`; }
+  if (F.et === 'habla' && F.voy) { const s = F.sal.includes(yo.id) || pend.some((x) => x.k === 'gal' && x.v.q === 'salta'); return `<section class="hmn"><div class="hct"><h1>${F.uni ? 'Piénsale' : 'Platiquen'}</h1>${seg}</div><p>¿Quién es el ladrón?</p>${btn('gsa', s ? 'Esperando a los demás' : 'Saltar', 'gch ' + (s ? 'no' : ''))}</section>`; }
   if (F.et === 'acusa' && P.pue) { const s = F.vot.includes(yo.id) || manG('acusa'); return `<section class="hmn"><div class="hct"><h1>${s ? 'Listo' : '¿Quién es el ladrón?'}</h1>${seg}</div>${s ? '<p>Mira la laptop</p>' : `${F.solo ? '<p>Tú decides, detective</p>' : ''}${caritas(P.sos, 'gac').replace(/<\/div>$/, '<button data-a="gac" data-v="nadie" class="hna">Nadie</button></div>')}`}</section>`; }
-  return mensaje('Mira la laptop', F.et === 'acusa' ? 'El detective está decidiendo' : '', F.et === 'dia' ? 'h/1f36a.webp' : img(me));
+  return mensaje('Mira la laptop', F.et === 'habla' ? 'Los animales están platicando' : F.et === 'acusa' ? (F.solo ? 'El detective está decidiendo' : 'Los animales están votando') : '', F.et === 'dia' ? 'h/1f36a.webp' : img(me));
 }
 /* ---------- dibuja y adivina ---------- */
 let dt = [], dc = COLORES_D[0], dk = 0, dv = 0, dOn = false, dEnv = 0, dProp = null, dMis = [], dE = '';
@@ -266,7 +266,7 @@ function toque(a, v, b) {
   if (a === 'entrar') { yo.n = nombre($('#nom').value); if (!yo.n) { $('#nom').focus(); $('#nom').classList.add('falta'); return; } $('#nom').blur(); guarda(); edita = false; vuelve = !dentro; dentro = true; fuera = false; despierta(); saludo(); dibuja(); scrollTo(0, 0); }
   if (a === 'editar') { edita = true; dibuja(); }
   if (a === 'zona' && env !== tn) { sel = +v; vibra(15); dibuja(); } if (a === 'ok') confirma();
-  if (a === 'listo' || a === 'seguir') manda(a); if (a === 'jugar' || a === 'fin' || a === 'cuantos') manda(a, v); if (a === 'abre') { manda('abre', +v); dibuja(); scrollTo(0, 0); }
+  if (a === 'listo' || a === 'seguir') manda(a); if (a === 'jugar' || a === 'fin' || a === 'cuantos') manda(a, v); if (a === 'bots' && !b.disabled) { manda('bots', +v); vibra(15); dibuja(); } if (a === 'abre') { manda('abre', +v); dibuja(); scrollTo(0, 0); }
   if (a === 'bajar' && !b.classList.contains('no')) { paraGarra(); manda('baja', { x: +gx.toFixed(4) }); vibra(40); garraViva(); }
   if (a === 'toca') elige(v);
   if (a === 'tira' && !b.classList.contains('no')) { manda('tira', { n: st.F.n }); vibra(25); dibuja(); }

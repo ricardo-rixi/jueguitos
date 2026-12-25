@@ -15,6 +15,8 @@ function viste(u) {
 }
 function revisa(i) { const u = i.getAttribute('src'); if (!u || !u.includes('#w')) return; const v = viste(u); if (!v) return; if (v.url) i.src = v.url; else v.p.then(() => { if (v.url && i.getAttribute('src') === u) i.src = v.url; }); }
 export function gorritos() { new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes') revisa(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'IMG') revisa(n); else n.querySelectorAll?.('img[src*="#w"]').forEach(revisa); } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] }); }
+/** Selector de cuántos bots entran. −1 es automático: solo los que falten */
+export const eligeBots = (n) => `<div class="cbo"><span>Bots</span><button data-a="bots" data-v="${n - 1}" ${n < 0 ? 'disabled' : ''} aria-label="Menos bots">−</button><b>${n < 0 ? 'Los que falten' : n}</b><button data-a="bots" data-v="${n + 1}" ${n > 6 ? 'disabled' : ''} aria-label="Más bots">+</button></div>`;
 export const nombre = (s) => String(s || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
 export async function despierta() { try { let w = await navigator.wakeLock?.request('screen'); document.addEventListener('visibilitychange', async () => { if (!document.hidden) try { w = await navigator.wakeLock?.request('screen'); } catch {} }); } catch {} }
 export const ICO = {

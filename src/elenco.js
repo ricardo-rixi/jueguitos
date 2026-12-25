@@ -30,6 +30,7 @@ const piel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62
 const guante = new THREE.MeshStandardMaterial({ color: '#f4fffc', roughness: .5 });
 const CARAS = ['neutral', 'alegre', 'enojado', 'triste', 'guino'], CERRADA = { enojado: 1, triste: 1 };
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vector3();
+const CAD = new THREE.Vector3(0, .66, 0);
 export class Muneco {
   constructor(id, kit, num = '10', { guantes = false, puno = '#ff2f92', sombra = true, w = 0 } = {}) {
     this.g = new THREE.Group(); this.id = id; const nb = D.nb, huesos = Array.from({ length: nb }, () => new THREE.Bone()); huesos.forEach((b) => this.g.add(b));
@@ -41,6 +42,8 @@ export class Muneco {
     if (guantes) { add('gu', D.sh.glove, guante); this.pm = new THREE.MeshStandardMaterial({ color: puno, roughness: .6 }); add('pu', D.sh.cuff, this.pm); }
     this.viste(w); this.cara('neutral'); this.act = null; this.ant = null; this.mez = 1; this.clip('idle', { fade: 0 }); this.t0 = Math.random() * 5; this.paso(0);
   }
+  /** Sentado con las piernas al frente: gira cada pierna entera desde la cadera */
+  sienta() { const y = new THREE.Vector3(0, 1, 0), x = new THREE.Vector3(1, 0, 0); this.sen = Object.entries(D.idx).filter(([n]) => /^(thigh|leg|foot|toes)/.test(n)).map(([n, i]) => [i, new THREE.Quaternion().setFromAxisAngle(y, n.endsWith('.l') ? .3 : -.3).multiply(new THREE.Quaternion().setFromAxisAngle(x, -1.42))]); }
   /** Le pone lo que ha ganado. Va pegado al hueso de la cabeza */
   viste(w) { if (this.w === w) return; this.w = w; this.go?.removeFromParent(); const x = gorro(this.id, w); this.go = null; if (x) { const i = D.idx['c_head.x'], o = this.go = new THREE.Group(); o.add(x); o.matrixAutoUpdate = false; o.matrix.copy(D.inv[i]); this.h[i].add(o); } }
   cara(e) { this.exp = e; for (const c of CARAS) if (this.m[c]) this.m[c].visible = c === e; const s = !!this.m.shut; if (this.m.open) this.m.open.visible = !(s && CERRADA[e]); if (s) this.m.shut.visible = !!CERRADA[e]; }
@@ -55,6 +58,7 @@ export class Muneco {
     this.act.t += dt * this.act.vel; if (this.ant) this.ant.t += dt * this.ant.vel; if (this.mez < 1) this.mez = Math.min(1, this.mez + dt / this.fade); else this.ant = null;
     const e = this.mez * this.mez * (3 - 2 * this.mez);
     for (let i = 0; i < D.nb; i++) { const b = this.h[i]; let s = this.muestra(this.act, i, b.position, b.quaternion); if (this.ant) { const s0 = this.muestra(this.ant, i, v, q1); b.position.lerpVectors(v, b.position.clone(), e); b.quaternion.copy(q1.slerp(b.quaternion, e)); s = s0 + (s - s0) * e; } b.scale.setScalar(s); }
+    if (this.sen) for (const [i, lado] of this.sen) { const b = this.h[i]; b.position.sub(CAD).applyQuaternion(lado).add(CAD); b.quaternion.premultiply(lado); }
     this.sk.boneTexture && (this.sk.boneTexture.needsUpdate = true);
   }
   /** centro entre las dos manos, en coordenadas del muñeco, al final del clip n (cuadro f) */
