@@ -6,7 +6,7 @@ export class Sonido {
     const n = () => { const g = this.c.createGain(); g.connect(this.c.destination); return g; }; this.gm = n(); this.ge = n(); this.vol(this.vm, this.ve);
     this.pub = this.c.createGain(); this.pub.gain.value = 0; this.pub.connect(this.ge);
     const carga = async (k) => { try { this.b[k] = await this.c.decodeAudioData(await (await fetch(`s/${k}.mp3`)).arrayBuffer()); } catch {} };
-    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true); await carga('garra'); await carga('pista'); this.musica(this.pide, true); await carga('campana'); this.musica(this.pide, true);
+    await Promise.all(['silbato', 'patada', 'gol', 'uy'].map(carga)); await carga('menu'); this.musica(this.pide, true); await carga('publico'); if (this.b.publico) { const s = this.c.createBufferSource(); s.buffer = this.b.publico; s.loop = true; s.connect(this.pub); s.start(); } await carga('partido'); this.musica(this.pide, true); await carga('garra'); await carga('pista'); this.musica(this.pide, true); await carga('campana'); this.musica(this.pide, true); await carga('casa'); this.musica(this.pide, true);
   }
   vol(m, e) { this.vm = m; this.ve = e; if (this.c) { const t = this.c.currentTime; this.gm.gain.setTargetAtTime(m * 1.05, t, .05); this.ge.gain.setTargetAtTime(e * e * 1.2, t, .05); } }
   musica(k) {
@@ -21,6 +21,10 @@ export class Sonido {
   tic(u) { this.tono([[u ? 1180 : 880, .06, 0]], 'square', .07); }
   listo() { this.tono([[660, .07, 0], [990, .12, .06]], 'triangle', .26); }
   zas() { if (!this.c) return; const n = this.c.sampleRate * .35, b = this.c.createBuffer(1, n, this.c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1); const s = this.c.createBufferSource(), f = this.c.createBiquadFilter(), g = this.c.createGain(), t = this.c.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3200, t + .22); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .1); g.gain.exponentialRampToValueAtTime(.001, t + .34); s.connect(f).connect(g).connect(this.ge); s.start(); }
+  bien() { this.tono([[784, .1, 0], [988, .1, .09], [1319, .26, .18]], 'triangle', .28); }
+  mal() { this.tono([[330, .16, 0, 250], [262, .16, .16, 200], [196, .5, .32, 110]], 'sawtooth', .14); }
+  apesta() { this.tono([[95, .18, 0, 70], [88, .2, .16, 60], [80, .55, .34, 45]], 'sawtooth', .3); }
+  latido() { this.tono([[90, .12, 0, 60], [80, .16, .2, 50]], 'sine', .5); }
   campana() { this.tono([[1568, 1.5, 0], [2350, 1.1, 0], [3951, .5, 0], [1568, 1.2, .16]], 'sine', .34); }
   carta() { this.tono([[900, .05, 0, 260]], 'triangle', .22); }
   fanfarria() { this.tono([[523, .16, 0], [523, .1, .17], [523, .1, .28], [659, .2, .4], [784, .2, .6], [1047, .7, .82], [784, .7, .82], [659, .7, .82]], 'sawtooth', .13); }
