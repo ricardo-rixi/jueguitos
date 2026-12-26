@@ -116,10 +116,10 @@ function intenta(t) { t = t.trim().slice(0, 30); if (!t || !limpia(t)) return; c
 /* ---------- dibuja con la mano ---------- */
 let mCol = '', mR = 0;
 function manoVista(me) {
-  const F = st.F, f = st.f, pal = F.pr?.[yo.id]; if (f === 'intro') return mensaje('Dibuja con la mano', 'Dibujas en el aire frente a la laptop y los demás escriben qué es', 'h/261d.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  const F = st.F, f = st.f, pal = F.pr?.[yo.id]; if (f === 'intro') return mensaje('Dibuja con la mano', 'Dibujas en el aire frente a la laptop y los demás escriben qué es', 'h/270b.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
   if (!F.r) return mensaje('Mira la laptop', F.et === 'sincam' ? 'No se pudo usar la cámara' : 'Se está preparando la cámara', img(me)); if (F.r !== mR) { mR = F.r; mCol = ''; } if (F.dib !== yo.id || F.et === 'fin') return dibuVista(me);
-  if (F.et === 'lista') return `<section class="msj pmi"><p>Tienes que dibujar</p><h1 class="${pal?.length > 11 ? 'lar' : ''}">${esc(pal)}</h1><p>No lo digas. Párate frente a la laptop y levanta la mano</p></section>`;
-  const c = pend.filter((x) => x.k === 'col').at(-1)?.v || F.col || mCol; return `<section class="hmn mco"><div class="hct"><h1>${esc(pal)}</h1><strong id="hseg"></strong></div><p>Escoge tu color</p><div class="mcl">${COLORES_D.map((x) => `<button data-a="mcol" data-v="${x}" class="${x === c ? 'si' : ''}" style="background:${x}" aria-label="Color"></button>`).join('')}</div><div class="may"><div><img src="h/261d.webp" alt="">Pinta</div><div><img src="h/270b.webp" alt="">Se mueve</div><div><img src="h/270a.webp" alt="">Borra</div></div></section>`;
+  if (F.et === 'lista') return `<section class="msj pmi"><p>Tienes que dibujar</p><h1 class="${pal?.length > 11 ? 'lar' : ''}">${esc(pal)}</h1><p>No lo digas. Párate frente a la laptop y enseña la mano abierta</p></section>`;
+  const c = pend.filter((x) => x.k === 'col').at(-1)?.v || F.col || mCol; return `<section class="hmn mco"><div class="hct"><h1>${esc(pal)}</h1><strong id="hseg"></strong></div><p>Escoge tu color</p><div class="mcl">${COLORES_D.map((x) => `<button data-a="mcol" data-v="${x}" class="${x === c ? 'si' : ''}" style="background:${x}" aria-label="Color"></button>`).join('')}</div><div class="may"><div><img src="h/270b.webp" alt="">Pinta</div><div><img src="h/261d.webp" alt="">Borra</div><div><img src="h/270a.webp" alt="">Se mueve</div></div></section>`;
 }
 /* ---------- garabato exprés ---------- */
 let gaR = 0, gaL = false, gaV = -2;
