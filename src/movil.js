@@ -76,7 +76,7 @@ function vista() {
   return m ? espectador() : mensaje('Mira la laptop', '', img(me));
 }
 function fiestaMsg(d) {
-  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } if (d.F.mo === 'dibuja') return dibuMsg(d); if (d.F.mo === 'laber') return labeMsg(d); if (d.F.mo === 'gara') return garaMsg(d); if (d.F.mo === 'abuela') { libre = false; if (d.f === 'intro') precargaCasa(); return ABU.msg(d); } libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
+  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } if (d.F.mo === 'dibuja' || d.F.mo === 'mano') return dibuMsg(d); if (d.F.mo === 'laber') return labeMsg(d); if (d.F.mo === 'gara') return garaMsg(d); if (d.F.mo === 'abuela') { libre = false; if (d.f === 'intro') precargaCasa(); return ABU.msg(d); } libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
   if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; cN = -1; gHasta = 0; gAviso = ''; eN = 0; }
   const m = F.msg?.[yo.id]; if (d.f === 'garra' && m && m.n !== gm) { gm = m.n; gAviso = { punto: '¡Lo tienes!', cae: 'Se te cayó', nada: 'No agarraste nada', ajeno: 'Ese no es de tu color' }[m.t]; gHasta = ahora() + 2200; vibra(m.t === 'punto' ? [60, 40, 60, 40, 140] : 120); }
   if (d.f === 'campana') {
@@ -89,7 +89,7 @@ function fiestaMsg(d) {
 /* ---------- dibuja y adivina ---------- */
 let dt = [], dc = COLORES_D[0], dk = 0, dv = 0, dOn = false, dEnv = 0, dProp = null, dMis = [], dE = '';
 function dibuMsg(d) {
-  const F = d.F; libre = false; if (!F.r) { dk = 0; return; } if (F.r !== dk) { dk = F.r; dt = []; dv = 0; dOn = false; dProp = null; dMis = []; dc = COLORES_D[0]; } const e = F.et + F.r; if (e !== dE && d.f === 'dibuja') { dE = e; if (F.et === 'dibuja') vibra(F.dib === yo.id ? [70, 50, 70] : 45); if (F.et === 'adivina' && F.dib === yo.id) { dOn = false; manda('dib', { k: dk, t: dt }); } if (F.et === 'fin' && (F.gano === yo.id || (F.gano && F.dib === yo.id))) vibra([60, 40, 60, 40, 200]); }
+  const F = d.F; libre = false; if (!F.r) { dk = 0; return; } if (F.r !== dk) { dk = F.r; dt = []; dv = 0; dOn = false; dProp = null; dMis = []; dc = COLORES_D[0]; } const e = F.et + F.r; if (e !== dE && (d.f === 'dibuja' || d.f === 'mano')) { dE = e; if (F.et === 'dibuja') vibra(F.dib === yo.id ? [70, 50, 70] : 45); if (F.et === 'adivina' && F.dib === yo.id) { dOn = false; manda('dib', { k: dk, t: dt }); } if (F.et === 'fin' && (F.gano === yo.id || (F.gano && F.dib === yo.id))) vibra([60, 40, 60, 40, 200]); }
 }
 const mandaTrazo = () => { if (st?.f !== 'dibuja') return; const i = dt.length - 1, t = dt[i]; if (!t) red?.enviar({ t: 'x', id: yo.id, k: dk, n: 0, i: 0, p: [] }); else { const f = Math.max(0, dv - 8); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i, c: t[0], w: t[1], f, p: t[2].slice(f, f + 800) }); dv = Math.min(t[2].length, f + 800); } dEnv = ahora(); };
 setInterval(() => { if (st?.f === 'dibuja' && st.F?.dib === yo.id && dt.length && (dt.at(-1)[2].length !== dv)) mandaTrazo(); }, 85);
@@ -108,11 +108,19 @@ function dibuVista(me) {
 }
 /** Lo que cambia mientras se escribe, sin tocar el cuadro de texto */
 function dibuViva() {
-  if (st?.f !== 'dibuja' && st?.f !== 'gara') return; pintaMio(); for (const b of document.querySelectorAll('.pco [data-a=dcol]')) b.classList.toggle('si', b.dataset.v === dc); const p = $('#ppr'); if (!p) return; const no = st.F.nop?.[yo.id] || 0;
+  if (st?.f !== 'dibuja' && st?.f !== 'gara' && st?.f !== 'mano') return; pintaMio(); for (const b of document.querySelectorAll('.pco [data-a=dcol]')) b.classList.toggle('si', b.dataset.v === dc); const p = $('#ppr'); if (!p) return; const no = st.F.nop?.[yo.id] || 0;
   pinta(p, dProp ? `<p>¿La palabra es: <b>${esc(dProp[1])}</b>?</p><div class="dos">${btn('dpr', 'Sí', 'rosa', 1)}${btn('dpr', 'No', 'aqua', 0)}</div>` : ''); pinta($('#pmi'), dMis.map((t, i) => `<p class="${i < no ? 'no' : ''}">${esc(t)}<span>${i < no ? 'No es' : '…'}</span></p>`).reverse().join(''));
 }
 function adivina(t) { dMis.push(t); if (dMis.length > 40) dMis.shift(); manda('adi', { r: dk, t }); vibra(20); dibuViva(); }
 function intenta(t) { t = t.trim().slice(0, 30); if (!t || !limpia(t)) return; const c = corrige(t); if (c && limpia(c) !== limpia(t)) { dProp = [t, c]; dibuViva(); } else adivina(t); }
+/* ---------- dibuja con la mano ---------- */
+let mCol = '', mR = 0;
+function manoVista(me) {
+  const F = st.F, f = st.f, pal = F.pr?.[yo.id]; if (f === 'intro') return mensaje('Dibuja con la mano', 'Dibujas en el aire frente a la laptop y los demás escriben qué es', 'h/261d.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  if (!F.r) return mensaje('Mira la laptop', F.et === 'sincam' ? 'No se pudo usar la cámara' : 'Se está preparando la cámara', img(me)); if (F.r !== mR) { mR = F.r; mCol = ''; } if (F.dib !== yo.id || F.et === 'fin') return dibuVista(me);
+  if (F.et === 'lista') return `<section class="msj pmi"><p>Tienes que dibujar</p><h1 class="${pal?.length > 11 ? 'lar' : ''}">${esc(pal)}</h1><p>No lo digas. Párate frente a la laptop y levanta la mano</p></section>`;
+  const c = pend.filter((x) => x.k === 'col').at(-1)?.v || F.col || mCol; return `<section class="hmn mco"><div class="hct"><h1>${esc(pal)}</h1><strong id="hseg"></strong></div><p>Escoge tu color</p><div class="mcl">${COLORES_D.map((x) => `<button data-a="mcol" data-v="${x}" class="${x === c ? 'si' : ''}" style="background:${x}" aria-label="Color"></button>`).join('')}</div><div class="may"><div><img src="h/261d.webp" alt="">Pinta</div><div><img src="h/270b.webp" alt="">Se mueve</div><div><img src="h/270a.webp" alt="">Borra</div></div></section>`;
+}
 /* ---------- garabato exprés ---------- */
 let gaR = 0, gaL = false, gaV = -2;
 function garaMsg(d) { const F = d.F; libre = false; if (!F.r) { gaR = 0; return; } if (F.r !== gaR) { gaR = F.r; dk = -F.r; dt = []; dv = 0; dOn = false; dc = COLORES_D[0]; gaL = false; gaV = -2; } if (F.et === 'junta' && !gaL && dt.length && F.dib.includes(yo.id) && !F.pila.includes(yo.id)) entregaG(); if (F.et === 'voltea' && F.v !== gaV) { gaV = F.v; if (F.ad === yo.id) vibra(60); } }
@@ -259,7 +267,7 @@ function escribe(t) { t = t.trim().slice(0, 70); if (t && st.F?.pr?.[yo.id]?.cha
 function fiestaVista(me) {
   const F = st.F, k = enF(), f = st.f, jefe = st.h === yo.id, col = k >= 0 ? COLORES[k] : null;
   if (k < 0) return mensaje('Mira la laptop', 'Entras en la próxima', img(me)) + caras();
-  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me); if (F.mo === 'dibuja' && f !== 'podio') return dibuVista(me); if (F.mo === 'laber' && f !== 'podio') return labeVista(me); if (F.mo === 'abuela') return ABU.vista(me); if (F.mo === 'gara' && f !== 'podio') return garaVista(me);
+  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me); if (F.mo === 'dibuja' && f !== 'podio') return dibuVista(me); if (F.mo === 'mano' && f !== 'podio') return manoVista(me); if (F.mo === 'laber' && f !== 'podio') return labeVista(me); if (F.mo === 'abuela') return ABU.vista(me); if (F.mo === 'gara' && f !== 'podio') return garaVista(me);
   if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.mo === 'campana' ? mensaje('Campanazo', 'Mira la mesa en la laptop. Si hay exactamente 5 de una fruta, toca la campana', 'p/campana.webp') : F.mo === 'garra' ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
   if (f === 'garra') return `<section class="cgarra" style="--c:${col[1]}"><div class="cab"><h1>${col[0]}</h1><strong id="gpt"></strong></div><p id="gav"></p><div id="riel"><button data-d="-1" aria-label="Izquierda">${FLE}<span>Izquierda</span></button><button data-d="1" aria-label="Derecha">${FLE}<span>Derecha</span></button></div><button id="bajar" data-a="bajar" class="bt oro">Bajar</button></section>`;
   if (f === 'campana') { const v = F.vi?.includes(yo.id), t = v && F.tu === yo.id && F.et === 'juega', av = ahora() < gHasta && gAviso; if (!v) return mensaje('Quedaste fuera', av || 'Anima a los demás', img(me, 't')) + caras();
@@ -305,6 +313,7 @@ function toque(a, v, b) {
   if ((a === 'metete' || a === 'abre') && st?.F?.mo === 'escon') { const F = st.F, k = a === 'metete' ? -1 : F.ab.length; if (!mandoE(F.n, k)) manda('esc', { n: F.n, l: v, k }); vibra(30); dibuja(); }
   if (a === 'tira2' && ahora() >= eCd) { eCd = ahora() + 2600 * ((st.F.js.length > 5) ? 1.5 : 1); manda('tira2', { c: +v[0], f: +v[1] }); vibra([30, 20, 60]); dibuja(); setTimeout(dibuja, eCd - ahora() + 20); }
   if (a === 'quien' && !pend.some((x) => x.k === 'quien')) { manda('quien', v); vibra(30); dibuja(); }
+  if (a === 'mcol' && st?.F?.mo === 'mano') { mCol = v; manda('col', v); vibra(20); dibuja(); }
   if (a === 'gli' && st?.F?.mo === 'gara') { entregaG(); dibuja(); }
   if (a === 'dcol') { dc = v; dibuViva(); } if (a === 'dun') { dt.pop(); dv = dt.at(-1)?.[2].length || 0; const t = dt.at(-1); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i: Math.max(0, dt.length - 1), c: t?.[0], w: t?.[1], f: 0, p: t ? t[2].slice(0, 800) : [] }); pintaMio(); vibra(15); }
   if (a === 'dpr' && dProp) { const [t, c] = dProp; dProp = null; adivina(+v ? c : t); const x = $('#ptxt'); if (x) { x.value = ''; x.focus(); } }

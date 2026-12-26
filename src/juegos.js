@@ -8,6 +8,7 @@ export const JUEGOS = [
   { id: 'escon', n: 'Escondidas', im: 'h/1f50e.webp', c: '#2f8f1f', min: 1 },
   { id: 'globo', n: 'Infla el globo', im: 'g/rosa.webp', c: '#2b6fe0', min: 1 },
   { id: 'dibuja', n: 'Dibuja y adivina', im: 'h/1f3a8.webp', c: '#c2247f', min: 1 },
+  { id: 'mano', n: 'Dibuja con la mano', im: 'h/261d.webp', c: '#1489a8', min: 1 },
   { id: 'gara', n: 'Garabato exprés', im: 'h/1f355.webp', c: '#d43a2f', min: 1 },
   { id: 'abuela', n: 'La casa de la abuela', im: 'h/1f475.webp', c: '#3a4fc4', min: 1 },
   { id: 'laber', n: 'Carrera de laberinto', im: 'h/1f3c1.webp', c: '#1f9c4a', min: 1 },
@@ -15,4 +16,4 @@ export const JUEGOS = [
 ];
 export const juego = (id) => JUEGOS.find((j) => j.id === id);
 /** Los que pueden salir en el Rey de los Jueguitos. Penales no, porque es de dos y ya tiene su torneo. Jugando solo tampoco los que no son contra alguien */
-export const delRey = (n, todos = n) => JUEGOS.filter((j) => j.id !== 'penales' && (n > 1 || j.id !== 'esquiva') && (todos > 2 || n > 1 || j.id !== 'dibuja') && (todos > 2 || j.id !== 'gara'));
+export const delRey = (n, todos = n) => JUEGOS.filter((j) => j.id !== 'penales' && (n > 1 || (j.id !== 'esquiva' && j.id !== 'mano')) && (todos > 2 || n > 1 || j.id !== 'dibuja') && (todos > 2 || j.id !== 'gara'));
