@@ -1,17 +1,17 @@
 // Banderas de noche. Reglas sin pantalla: capturar la bandera a oscuras, con linternas y bolas de pintura.
-export const NX = 13, NZ = 7, DURAN = 180, RL = 7.6, AL = .47, CARGA = 6, PODN = { escudo: ['Escudo', '1f6e1'], rafaga: ['Metralleta', '1f3a8'], veloz: ['Súper velocidad', '26a1'], bengala: ['Bengala', '1f386'] };
+export const NX = 18, NZ = 10, DURAN = 180, RL = 8.8, AL = .47, CARGA = 6, PODN = { escudo: ['Escudo', '1f6e1'], rafaga: ['Metralleta', '1f3a8'], veloz: ['Súper velocidad', '26a1'], bengala: ['Bengala', '1f386'] };
 const uno = (l) => l[Math.floor(Math.random() * l.length)], lim = (v, a, b) => Math.max(a, Math.min(b, v)), hip = Math.hypot, R = .42, dang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 /** Paredes y cajas [x, z, medio ancho, medio fondo, alto]. Se ponen de un lado y se reflejan del otro, para que sea parejo */
 const MAPAS = [
-  [[-8.2, -3.6, .35, 1.5, 1.2], [-8.2, 3.6, .35, 1.5, 1.2], [-5.2, 0, .7, .7, 1.1], [-3.4, -4.4, 1.5, .35, 1.2], [-3.4, 4.4, 1.5, .35, 1.2], [-1.6, -1.7, .35, 1.1, 1.2], [0, 0, .55, .55, 1.1]],
-  [[-8, 0, .35, 1.7, 1.2], [-6, -4.2, 1.2, .35, 1.2], [-6, 4.2, 1.2, .35, 1.2], [-4.2, -1.5, .6, .6, 1.1], [-3, 2.4, .35, 1.4, 1.2], [-1.2, -4.6, .6, .6, 1.1], [0, 0, .35, 1.6, 1.2]],
-  [[-8.6, -2.4, 1.1, .35, 1.2], [-8.6, 2.4, 1.1, .35, 1.2], [-5.4, -4.6, .35, 1.2, 1.2], [-5.4, 1.2, .35, 1.5, 1.2], [-2.8, -2.2, 1.3, .35, 1.2], [-2.6, 4.2, .65, .65, 1.1], [0, -5, .5, .9, 1.1]],
+  [[-12, -4.6, .35, 2, 1.2], [-12, 4.6, .35, 2, 1.2], [-8.6, 0, .8, .8, 1.1], [-7, -7, 1.9, .35, 1.2], [-7, 6.6, 1.9, .35, 1.2], [-4.6, -3, .35, 1.5, 1.2], [-3.6, 3.2, 1.2, .35, 1.2], [-1.6, -7.6, .65, .65, 1.1], [0, 0, .7, .7, 1.1]],
+  [[-11.6, 0, .35, 2.1, 1.2], [-10.6, -6, 1.6, .35, 1.2], [-10.6, 6, 1.6, .35, 1.2], [-7.6, -2.6, .7, .7, 1.1], [-6, 3.4, .35, 1.8, 1.2], [-4.4, -6.6, .35, 1.5, 1.2], [-3, 7.4, .7, .7, 1.1], [-2.8, -1.8, 1.3, .35, 1.2], [0, 0, .35, 1, 1.2]],
+  [[-12, -3.2, 1.4, .35, 1.2], [-12, 3.2, 1.4, .35, 1.2], [-8.4, -6.8, .35, 1.7, 1.2], [-7.6, 1.4, .35, 1.9, 1.2], [-11.6, 7.2, .7, .7, 1.1], [-4.4, -3, 1.7, .35, 1.2], [-3.8, 5.6, 1.4, .35, 1.2], [-3, -7.6, .7, .7, 1.1], [0, 0, .5, 1.2, 1.1]],
 ];
-export const BASES = [{ x: -11.2, z: 0 }, { x: 11.2, z: 0 }];
+export const BASES = [{ x: -15.9, z: 0 }, { x: 15.9, z: 0 }];
 const espejo = (l) => l.flatMap((o) => (Math.abs(o[0]) < .01 && Math.abs(o[1]) < .01 ? [o] : [o, [-o[0], -o[1], o[2], o[3], o[4]]])).map(([x, z, w, h, a]) => ({ x, z, w, h, a }));
 export class Noche {
   constructor(eq, mapa) {
-    this.eq = eq; this.js = [...eq[0], ...eq[1]]; this.par = espejo(mapa || uno(MAPAS)); this.pts = [0, 0]; this.t = 0; this.ev = []; this.bol = []; this.man = []; this.q = {}; this.por = {}; this.ban = BASES.map((b, s) => ({ s, x: b.x, z: b.z, q: null, casa: true, t: 0 })); this.caj = [[0, 3.1], [0, -3.1]].map(([x, z], k) => ({ x, z, t: 4 + k * 3 })); this.beng = 0; this.rejilla(); this.dc = {};
+    this.eq = eq; this.js = [...eq[0], ...eq[1]]; this.par = espejo(mapa || uno(MAPAS)); this.pts = [0, 0]; this.t = 0; this.ev = []; this.bol = []; this.man = []; this.q = {}; this.por = {}; this.ban = BASES.map((b, s) => ({ s, x: b.x, z: b.z, q: null, casa: true, t: 0 })); this.caj = [[0, 4.4], [0, -4.4], [-9.6, 8.8], [9.6, -8.8]].map(([x, z], k) => ({ x, z, t: 4 + k * 3 })); this.beng = 0; this.rejilla(); this.dc = {};
     for (const s of [0, 1]) eq[s].forEach((i, k) => { this.q[i] = { i, s, k, n: eq[s].length, vx: 0, vz: 0, jx: 0, jz: 0, luz: true, bol: CARGA, cd: 0, rec: 0, pod: null, esc: false, raf: 0, veloz: 0, fuera: 0, inm: 0, mov: 0, tira: false }; this.nace(this.q[i]); this.por[i] = 0; });
   }
   nace(q) { const b = BASES[q.s], a = (q.k - (q.n - 1) / 2) * 1.15; q.x = b.x + (q.s ? .5 : -.5); q.z = b.z + a; q.a = q.s ? Math.PI : 0; q.vx = q.vz = 0; q.inm = 2; q.bol = CARGA; q.luz = true; }
@@ -41,7 +41,7 @@ export class Noche {
     this.t += dt; this.beng = Math.max(0, this.beng - dt); for (const c of this.caj) c.t = Math.max(0, c.t - dt); const Q = this.js.map((i) => this.q[i]);
     for (const q of Q) {
       for (const k of ['cd', 'raf', 'veloz', 'inm', 'fla']) q[k] = Math.max(0, (q[k] || 0) - dt); if (q.fuera > 0) { q.fuera -= dt; if (q.fuera <= 0) { q.fuera = 0; this.nace(q); this.ev.push({ t: 'nace', i: q.i }); } continue; } if (q.tira) this.dispara(q.i); q.rec += dt; if (q.rec > .55 && q.bol < CARGA) { q.bol++; q.rec = .2; }
-      const ll = this.ban.some((b) => b.q === q.i), v = (ll ? 3.9 : 4.6) * (q.veloz > 0 ? 1.45 : 1), k = Math.min(1, 11 * dt); q.vx += (q.jx * v - q.vx) * k; q.vz += (q.jz * v - q.vz) * k; q.x += q.vx * dt; q.z += q.vz * dt; q.mov = hip(q.vx, q.vz); if (hip(q.jx, q.jz) > .2) q.a += dang(Math.atan2(q.jz, q.jx), q.a) * Math.min(1, dt * 14);
+      const ll = this.ban.some((b) => b.q === q.i), v = (ll ? 4.6 : 5.4) * (q.veloz > 0 ? 1.45 : 1), k = Math.min(1, 11 * dt); q.vx += (q.jx * v - q.vx) * k; q.vz += (q.jz * v - q.vz) * k; q.x += q.vx * dt; q.z += q.vz * dt; q.mov = hip(q.vx, q.vz); if (hip(q.jx, q.jz) > .2) q.a += dang(Math.atan2(q.jz, q.jx), q.a) * Math.min(1, dt * 14);
     }
     for (let a = 0; a < Q.length; a++) for (let b = a + 1; b < Q.length; b++) { const p = Q[a], q = Q[b]; if (p.fuera > 0 || q.fuera > 0) continue; const x = q.x - p.x, z = q.z - p.z, d = hip(x, z) || .01; if (d < R * 2) { const s = (R * 2 - d) / 2; p.x -= x / d * s; p.z -= z / d * s; q.x += x / d * s; q.z += z / d * s; } } for (const q of Q) if (!(q.fuera > 0)) this.choca(q);
     this.bol = this.bol.filter((b) => { const v = 16 * dt, d = this.rayo(b.x, b.z, b.a, v); let x = b.x + Math.cos(b.a) * d, z = b.z + Math.sin(b.a) * d; b.t += dt; const o = Q.find((q) => { if (q.s === b.s || q.fuera > 0 || q.inm > 0) return false; const u = lim((q.x - b.x) * Math.cos(b.a) + (q.z - b.z) * Math.sin(b.a), 0, d); return hip(b.x + Math.cos(b.a) * u - q.x, b.z + Math.sin(b.a) * u - q.z) < R + .16; }); if (o) { this.mancha(o.x, o.z, b.s, 1.5); this.pinta(o, b); return false; } const f = Math.abs(x) > NX || Math.abs(z) > NZ; if (d < v - 1e-6 || f || b.t > .62) { this.mancha(lim(x, -NX, NX), lim(z, -NZ, NZ), b.s, 1); this.ev.push({ t: 'plaf', x, z, s: b.s }); return false; } b.x = x; b.z = z; return true; });
