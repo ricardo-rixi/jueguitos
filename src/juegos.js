@@ -14,4 +14,4 @@ export const JUEGOS = [
 ];
 export const juego = (id) => JUEGOS.find((j) => j.id === id);
 /** Los que pueden salir en el Rey de los Jueguitos. Penales no, porque es de dos y ya tiene su torneo. Jugando solo tampoco los que no son contra alguien */
-export const delRey = (n, todos = n) => JUEGOS.filter((j) => j.id !== 'penales' && (n > 1 || j.id !== 'esquiva') && (todos > 2 || n > 1 || j.id !== 'dibuja'));
+export const delRey = (n, todos = n) => JUEGOS.filter((j) => j.id !== 'penales' && (n > 1 || j.id !== 'esquiva') && (todos > 2 || n > 1 || j.id !== 'dibuja') && (todos > 2 || j.id !== 'gara'));

@@ -25,8 +25,8 @@ export class Casa {
   /** gente: personas; bots: los que juega la computadora. Un travieso al azar */
   constructor(gente, bots = []) {
     this.gente = [...gente]; this.bots = [...bots]; this.todos = rev([...gente, ...bots]); this.vivos = [...this.todos]; const n = this.todos.length; this.tra = uno(this.todos); this.fin = null; this.junta = null; this.nj = 0; this.t = 0;
-    this.meta = n < 6 ? 5 : 4; this.esp = n < 6 ? 16 : 13; this.hechas = []; this.extra = 0; this.vistas = []; this.libre = 12; this.ta = {}; this.he = {}; this.total = 0; this.mancha = 0; const por = n < 6 ? 6 : 5;
-    for (const i of this.todos) { this.ta[i] = rev(TAREAS).slice(0, por).map((t) => t.id); this.he[i] = []; } this.total = por * (n - 1); this.p = {}; this.ia = {}; this.reune();
+    this.meta = n < 6 ? 5 : 4; this.esp = n < 6 ? 20 : 14; this.hechas = []; this.extra = 0; this.vistas = []; this.libre = 12; this.ta = {}; this.he = {}; this.total = 0; this.mancha = 0; const por = n < 6 ? 6 : 5;
+    for (const i of this.todos) { this.ta[i] = rev(TAREAS).slice(0, por).map((t) => t.id); this.he[i] = []; } this.ta[this.tra] = []; this.total = por * (n - 1); this.p = {}; this.ia = {}; this.reune();
   }
   reune() { this.vivos.forEach((i, k) => { const a = (k + .5) / this.vivos.length; this.p[i] = { c: 3, x: .12 + a * .7, z: k % 2 ? .85 : .25, d: 1, m: 0, a: 0 }; }); for (const i of this.bots) this.ia[i] = { va: null, es: 1 + Math.random() * 3, vio: this.ia[i]?.vio || {}, sos: this.ia[i]?.sos || {}, nota: null }; this.libre = Math.max(this.libre, 9); this.mancha = 0; }
   vive(i) { return this.vivos.includes(i); }
@@ -79,8 +79,8 @@ export class Casa {
       const h = this.pistas().map((id) => TRAVESURAS.find((x) => x.id === id)).find((x) => x.c === p.c); if (h && i !== this.tra) { v.nota = (v.nota ?? 3 + Math.random() * 7) - dt; if (v.nota <= 0) { if (this.cerca(i, h)) { v.nota = null; this.grita(i, h.id); return; } v.va = { ...h, k: 'grita' }; v.es = 0; } } else v.nota = null;
       if (v.es > 0) { v.es -= dt; p.m = 0; p.a = v.va ? 1 : 0; if (v.es > 0) continue; p.a = 0; if (v.va?.k === 'tarea') this.limpia(i, v.va.id); if (v.va?.k === 'mala' && !this.vivos.some((x) => x !== i && this.p[x].c === p.c)) this.ensucia(i, v.va.id); v.va = null; if (!this.jugando()) return; }
       if (i === this.tra && this.libre <= 0 && v.va?.k !== 'mala') { const l = TRAVESURAS.filter((q) => !this.hechas.includes(q.id)).sort((a, b) => this.lejos(p, a) - this.lejos(p, b)); if (l.length) v.va = { ...uno(l.slice(0, 3)), k: 'mala' }; }
-      if (!v.va) { const l = this.ta[i].filter((t) => !this.he[i].includes(t)); v.va = l.length ? { ...tarea(uno(l)), k: 'tarea' } : { c: Math.floor(Math.random() * 8), x: .2 + Math.random() * .6, k: 'paseo' }; p.z = Math.random(); }
-      if (this.camina(i, v.va, dt)) v.es = v.va.k === 'mala' ? 2.6 : v.va.k === 'tarea' ? 10 + Math.random() * 7 : v.va.k === 'grita' ? .1 : 1 + Math.random() * 3;
+      if (!v.va) { const l = this.ta[i].filter((t) => !this.he[i].includes(t)); v.va = l.length ? { ...tarea(uno(l)), k: 'tarea' } : { c: Math.floor(Math.random() * 8), x: .2 + Math.random() * .6, k: 'paseo' }; if (i === this.tra) v.va = { ...uno(TAREAS), k: 'finge' }; p.z = Math.random(); }
+      if (this.camina(i, v.va, dt)) v.es = v.va.k === 'mala' ? 2.6 : v.va.k === 'finge' ? 5 + Math.random() * 6 : v.va.k === 'tarea' ? 10 + Math.random() * 7 : v.va.k === 'grita' ? .1 : 1 + Math.random() * 3;
     }
   }
   lejos(p, q) { const f = p.c >> 2 !== q.c >> 2, X = (o) => (o.c % LADO) + o.x; return f ? Math.abs(X(p) - 2.9) + Math.abs(X(q) - 2.9) : Math.abs(X(p) - X(q)); }
