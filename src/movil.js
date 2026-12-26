@@ -163,11 +163,11 @@ function reyVista(me, f, jefe) {
   const g = st.g === yo.id; return mensaje(g ? '¡Eres el Rey!' : `Ganó ${esc(J(st.g)?.n)}`, g ? 'Rey de los Jueguitos' : `Quedaste en lugar ${lug}`, g ? img(me, 'f') : img(me, 't'), g ? 'bien' : '') + (v === 4 && (jefe || g) ? `<footer>${btn('fin', 'Otra vez', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : caras());
 }
 /* ---------- ¡esquiva! ---------- */
-function esqVista(me) {
-  const F = st.F, f = st.f; if (f === 'intro') return mensaje('¡Esquiva!', 'Pónganse frente a la laptop, uno a la vez. Que nada toque tu cuerpo', 'p/equis.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
-  if (F.et === 'camara') return mensaje('Preparando la cámara', 'Si la laptop pregunta, toca Permitir', 'p/equis.webp'); if (F.et === 'sincam') return mensaje('No se pudo usar la cámara', 'Mira la laptop', img(me, 't'));
+let eCd = 0; function esqVista(me) {
+  const F = st.F, f = st.f; if (f === 'intro') return mensaje('¡Esquiva!', 'Uno se pone frente a la laptop y los demás le avientan pasteles', 'h/1f967.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  if (F.et === 'camara') return mensaje('Preparando la cámara', 'Si la laptop pregunta, toca Permitir', 'h/1f967.webp'); if (F.et === 'sincam') return mensaje('No se pudo usar la cámara', 'Mira la laptop', img(me, 't'));
   if (F.et === 'quien') { const p = pend.find((x) => x.k === 'quien'); return `<section class="hmn"><div class="hct"><h1>¿Quién está frente a la cámara?</h1></div><div class="hvo">${F.falt.map((i) => `<button data-a="quien" data-v="${esc(i)}" class="${p ? (p.v === i ? 'hna' : 'gris') : ''}"><img src="${cara(J(i), 'alegre')}" alt=""><span>${esc(J(i)?.n)}</span></button>`).join('')}</div></section>`; }
-  const n = esc(J(F.tu)?.n || ''); if (F.tu === yo.id) return mensaje('Es tu turno', 'Deja el celular y mira la laptop', img(me)); return mensaje(`Turno de ${n}`, `Lleva ${F.pts[F.tu] || 0}`, cara(J(F.tu), 'neutral')) + caras();
+  const n = esc(J(F.tu)?.n || ''); if (F.tu === yo.id) return mensaje('Es tu turno', 'Deja el celular y mira la laptop', img(me)); if (F.et === 'va' || F.et === 'cuenta') { const c = ahora() < eCd || F.et === 'cuenta'; return `<section class="hmn eti"><div class="hct"><h1>¡Aviéntale a ${n}!</h1></div><p>${F.et === 'cuenta' ? 'Prepárate…' : c ? 'Sacando otro pastel…' : 'Toca dónde le vas a pegar'}</p><div class="epz ${c ? 'no' : ''}"><img src="${img(J(F.tu))}" alt="">${[0, 1, 2].map((f) => [0, 1, 2].map((c2) => `<button data-a="tira2" data-v="${c2}${f}" ${c ? 'disabled' : ''} aria-label="${['Arriba', 'En medio', 'Abajo'][f]} ${['izquierda', 'centro', 'derecha'][c2]}"></button>`).join('')).join('')}</div><strong class="epu">${F.pts[yo.id] || 0} puntos</strong></section>`; } return mensaje(`Turno de ${n}`, `Lleva ${F.pts[F.tu] || 0}`, cara(J(F.tu), 'neutral')) + caras();
 }
 /* ---------- infla el globo ---------- */
 let gk = '', gToc = 0, gMan = 0, gRol = '', gEv = -1, gAv = '', gAvh = 0; const miEq = () => st?.F?.eq?.find((e) => e.m.includes(yo.id));
@@ -298,6 +298,7 @@ function toque(a, v, b) {
     const q = { hvoto: 'voto' }[a] || a; if (!mando(q)) manda('cas', { q, r: st.F.r, x: a === 'sino' ? +v : v }); vibra(25); dibuja();
   }
   if ((a === 'metete' || a === 'abre') && st?.F?.mo === 'escon') { const F = st.F, k = a === 'metete' ? -1 : F.ab.length; if (!mandoE(F.n, k)) manda('esc', { n: F.n, l: v, k }); vibra(30); dibuja(); }
+  if (a === 'tira2' && ahora() >= eCd) { eCd = ahora() + 2600 * ((st.F.js.length > 5) ? 1.5 : 1); manda('tira2', { c: +v[0], f: +v[1] }); vibra([30, 20, 60]); dibuja(); setTimeout(dibuja, eCd - ahora() + 20); }
   if (a === 'quien' && !pend.some((x) => x.k === 'quien')) { manda('quien', v); vibra(30); dibuja(); }
   if (a === 'dcol') { dc = v; dibuViva(); } if (a === 'dun') { dt.pop(); dv = dt.at(-1)?.[2].length || 0; const t = dt.at(-1); red?.enviar({ t: 'x', id: yo.id, k: dk, n: dt.length, i: Math.max(0, dt.length - 1), c: t?.[0], w: t?.[1], f: 0, p: t ? t[2].slice(0, 800) : [] }); pintaMio(); vibra(15); }
   if (a === 'dpr' && dProp) { const [t, c] = dProp; dProp = null; adivina(+v ? c : t); const x = $('#ptxt'); if (x) { x.value = ''; x.focus(); } }

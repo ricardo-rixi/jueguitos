@@ -10,7 +10,7 @@ export const JUEGOS = [
   { id: 'dibuja', n: 'Dibuja y adivina', im: 'h/1f3a8.webp', c: '#c2247f', min: 1 },
   { id: 'galleta', n: 'El ladrón de galletas', im: 'h/1f36a.webp', c: '#3a4fc4', min: 1 },
   { id: 'laber', n: 'Carrera de laberinto', im: 'h/1f3c1.webp', c: '#1f9c4a', min: 1 },
-  { id: 'esquiva', n: '¡Esquiva!', im: 'p/equis.webp', c: '#12063a', min: 1 },
+  { id: 'esquiva', n: '¡Esquiva!', im: 'h/1f967.webp', c: '#12063a', min: 1 },
 ];
 export const juego = (id) => JUEGOS.find((j) => j.id === id);
 /** Los que pueden salir en el Rey de los Jueguitos. Penales no, porque es de dos y ya tiene su torneo. Jugando solo tampoco los que no son contra alguien */

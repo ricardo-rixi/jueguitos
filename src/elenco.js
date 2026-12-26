@@ -34,7 +34,7 @@ const CAD = new THREE.Vector3(0, .66, 0);
 export class Muneco {
   constructor(id, kit, num = '10', { guantes = false, puno = '#ff2f92', sombra = true, w = 0 } = {}) {
     this.g = new THREE.Group(); this.id = id; const nb = D.nb, huesos = Array.from({ length: nb }, () => new THREE.Bone()); huesos.forEach((b) => this.g.add(b));
-    this.h = huesos; this.sk = new THREE.Skeleton(huesos, D.inv); this.m = {};
+    this.h = huesos; this.sk = new THREE.Skeleton(huesos, D.inv); this.huesos = D.idx; this.m = {};
     const add = (k, geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = sombra && k !== 'kit'; this.g.add(m); this.m[k] = m; return m; };
     const C = D.chars[id]; for (const k in C) add(k, C[k], k === 'base' ? piel : cara);
     this.tex = new THREE.CanvasTexture(dibujarKit(kit, num)); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;

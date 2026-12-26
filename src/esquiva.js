@@ -1,6 +1,6 @@
-// ¡Esquiva! Reglas sin pantalla. Unidades: el alto del video es 1 y x va de 0 a `ar`, ya en espejo.
-const az = (a, b) => a + Math.random() * (b - a), uno = (l) => l[Math.floor(Math.random() * l.length)], D = Math.hypot, med = (a, b, u = .5) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-export const VIDAS = 3, TOPE = 25;
+// ¡Esquiva! Reglas sin pantalla. cuerpo(): el alto del video es 1 y x va de 0 a `ar`, ya en espejo. El juego usa la medida del personaje (3.2 de alto).
+const az = (a, b) => a + Math.random() * (b - a), uno = (l) => l[Math.floor(Math.random() * l.length)], lim = (v, a, b) => Math.max(a, Math.min(b, v)), D = Math.hypot, med = (a, b, u = .5) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+export const VIDAS = 3, DURA = 45, LIM = 3.1;
 /** Convierte los puntos del detector en un cuerpo hecho de cápsulas. null si no se ve a nadie */
 export function cuerpo(lm, ar) {
   if (!lm || lm.length < 29) return null; const p = lm.map((q) => [(1 - q.x) * ar, q.y]), v = (i) => (lm[i].visibility ?? 1) > .5, en = (i) => p[i][0] > -.02 && p[i][0] < ar + .02 && p[i][1] > -.03 && p[i][1] < 1.03;
@@ -8,26 +8,30 @@ export function cuerpo(lm, ar) {
   const cab = med(med(p[7], p[8]), p[0], .3), l = [{ n: 'cabeza', a: [cab[0], cab[1] - w * .1], b: [cab[0], cab[1] + w * .08], r: w * .36 }], g = (n, i, j, r) => { if (v(i) && v(j)) l.push({ n, a: p[i], b: p[j], r: w * r }); };
   l.push({ n: 'torso', a: med(p[11], p[23], .08), b: p[23], r: w * .2 }, { n: 'torso', a: med(p[12], p[24], .08), b: p[24], r: w * .2 }, { n: 'torso', a: h, b: c, r: w * .3 }); for (const s of [0, 1]) { g('brazo', 11 + s, 13 + s, .15); g('brazo', 13 + s, 15 + s, .13); if (v(15 + s) && v(19 + s)) l.push({ n: 'mano', a: p[15 + s], b: med(p[15 + s], p[19 + s], 1.25), r: w * .12 }); g('pierna', 23 + s, 25 + s, .2); g('pierna', 25 + s, 27 + s, .15); if (v(27 + s) && v(31 + s) && p[31 + s]) l.push({ n: 'pie', a: p[27 + s], b: p[31 + s], r: w * .11 }); }
   const xs = l.flatMap((q) => [q.a[0] - q.r, q.a[0] + q.r, q.b[0] - q.r, q.b[0] + q.r]), ys = l.flatMap((q) => [q.a[1] - q.r, q.a[1] + q.r, q.b[1] - q.r, q.b[1] + q.r]);
-  return { l, w, cab, h, c, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), manos: [15, 16].filter(v).map((i) => p[i]), entero: v(27) && v(28) && en(27) && en(28) && en(0), dentro: en(0) && (en(23) || en(24)) };
+  return { p, v, l, w, cab, h, c, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), manos: [15, 16].filter(v).map((i) => p[i]), entero: v(27) && v(28) && en(27) && en(28) && en(0), dentro: en(0) && (en(23) || en(24)) };
 }
-const caja = (x, y, a, b) => { const p = Math.abs(x) - a, q = Math.abs(y) - b; return D(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); }, R2 = Math.SQRT1_2;
-/** Qué tan lejos está un punto de la cosa (negativo si está adentro). u: de 0 a 1, cuánto ha pasado del tiempo */
-export function lejos(o, x, y, u = 1) { x -= o.x + (o.vx || 0) * u; y -= o.y + (o.vy || 0) * u; return o.t === 'o' ? D(x, y) - o.r : o.t === 'c' ? caja(x, y, o.r * .88, o.r * .88) : o.t === 'b' ? caja(x, y, o.a, o.h) : Math.min(caja((x + y) * R2, (y - x) * R2, o.r, o.r * .27), caja((x + y) * R2, (y - x) * R2, o.r * .27, o.r)); }
-/** Partes del cuerpo que tocan algo. Perdona los roces */
-export function toca(q, cosas, u = 1) { return q.l.filter((s) => cosas.some((o) => { for (let k = 0; k <= 8; k++) { const [x, y] = med(s.a, s.b, k / 8); if (lejos(o, x, y, u) < s.r * .72 - q.w * .04) return true; } return false; })); }
-/** El mismo cuerpo movido a un lado, agachado o con los brazos pegados */
-export function mueve(q, dx, ag, pega) {
-  const pi = Math.max(q.y1 - q.c[1], q.w), baja = ag * pi * .62, f = ([x, y], n) => { let yy = y; if (y < q.c[1]) yy = y + baja; else yy = y + baja * Math.max(0, 1 - (y - q.c[1]) / pi); return [x + dx, yy]; };
-  return { ...q, x0: q.x0 + dx, x1: q.x1 + dx, l: q.l.filter((s) => !(pega && (s.n === 'brazo' || s.n === 'mano'))).map((s) => ({ ...s, a: f(s.a), b: f(s.b) })).concat(pega ? [-1, 1].map((k) => ({ n: 'brazo', a: f([q.h[0] + k * q.w * .5, q.h[1]]), b: f([q.c[0] + k * q.w * .45, q.c[1]]), r: q.w * .14 })) : []) };
+/** Pasa de tu cuerpo al personaje: a los lados, agacharse, saltar, inclinarse y brazos. b es la postura normal, tomada al empezar */
+export function control(q, b) {
+  const dy = (q.h[1] - b.y) / b.w, ang = (i, j) => (q.v(i) && q.v(j) ? Math.atan2(q.p[i][1] - q.p[j][1], q.p[j][0] - q.p[i][0]) : null);
+  return { x: lim((q.h[0] - b.x) / b.w * 1.75, -LIM, LIM), ag: lim((dy - .14) / .85, 0, 1), sa: lim((-dy - .1) * 2.1, 0, 1.7), inc: lim(Math.atan2(q.h[0] - q.c[0], Math.max(.02, q.c[1] - q.h[1])), -.7, .7), cab: lim(Math.atan2(q.p[8][1] - q.p[7][1], Math.abs(q.p[8][0] - q.p[7][0]) + .001) * -.8, -.5, .5), br: [[ang(11, 13), ang(13, 15)], [ang(12, 14), ang(14, 16)]] };
 }
-export function sePuede(q, cosas, ar) { for (const pega of [0, 1]) for (const ag of [0, .4, .75]) for (let k = 0; k <= 26; k++) { const dx = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * q.w * .25, m = mueve(q, dx, ag, pega); if (dx && (m.x0 < .01 || m.x1 > ar - .01)) continue; if (!toca(m, cosas).length) return true; } return false; }
-/** Qué sale en cada nivel. C chica, M mediana, G grande, A barra para agacharse, * se mueve */
-export const NIVELES = ['C', 'C', 'M', 'CC', 'M', 'CM', 'A', 'MM', 'G', 'CCM', 'GC', 'A', 'M*M', 'GM', 'AC', 'MMC*', 'G*', 'GMC', 'AM*', 'G*M'];
-export function genera(n, q, ar) {
-  const k = NIVELES[Math.min(n - 1, NIVELES.length - 1)], esp = 1 + Math.max(0, n - NIVELES.length) * .05; for (let z = 0; z < 90; z++) {
-    const l = [], w = q.w; for (let i = 0; i < k.length; i++) { const c = k[i]; if (c === '*') continue; const an = k[i + 1] === '*'; let o; if (c === 'A') { const y1 = q.cab[1] + w * az(.12, .4), y0 = Math.max(-.02, q.cab[1] - w * 1.1); o = { t: 'b', x: ar / 2, y: (y0 + y1) / 2, a: ar / 2 + .05, h: (y1 - y0) / 2, k: 'A' }; } else {
-        const r = w * esp * { C: az(.36, .5), M: az(.62, .8), G: az(1.05, 1.3) }[c], s = l.length ? null : c === 'G' ? q.l.find((e) => e.n === 'torso') : uno([q.l[0], ...q.l.filter((e) => e.n !== 'pie' && e.n !== 'pierna')]), t = s ? med(s.a, s.b, Math.random()) : [az(q.x0 - w * .9, q.x1 + w * .9), az(q.y0 - w * .1, q.c[1] + w * .6)]; o = { t: uno(['x', 'c', 'o', 'x']), x: t[0] + (s ? az(-.25, .25) * r : 0), y: t[1] + (s ? az(-.25, .25) * r : 0), r, k: c }; }
-      if (an) { const d = az(1.1, 1.8) * w * (Math.random() < .5 ? -1 : 1); o.vx = d; o.x -= d; } l.push(o); }
-    if (l.some((o, i) => o.t !== 'b' && (o.x + (o.vx || 0) < o.r * .5 || o.x + (o.vx || 0) > ar - o.r * .5 || o.y < o.r * .3 || l.some((e, j) => j < i && e.t !== 'b' && D(e.x + (e.vx || 0) - o.x - (o.vx || 0), e.y - o.y) < (e.r + o.r) * .9)))) continue; if (toca(q, l).length && sePuede(q, l, ar)) return l;
-  } return [{ t: 'x', x: q.l[0].a[0], y: q.l[0].a[1], r: q.w * .45, k: 'C' }];
+export const quieto = () => ({ x: 0, ag: 0, sa: 0, inc: 0, cab: 0, br: [[null, null], [null, null]] });
+/** Lo que se golpea del personaje: cabeza y panza. Los brazos y los pies no cuentan, para que sea justo */
+export function bultos(c) { const s = 1 - .42 * c.ag, i = Math.sin(c.inc); return [{ n: 'cabeza', x: c.x + i * 1.5 * s, y: 2.32 * s + c.sa, r: .62 }, { n: 'panza', x: c.x + i * .6, y: 1.2 * s + c.sa, r: .5 }]; }
+const KS = ['pastel', 'pastel', 'tomate', 'pelota', 'sandia'], RK = { pastel: .46, tomate: .32, pelota: .42, sandia: .62 };
+/** Todo lo que vuela en un turno. alto: palo para agacharse. bajo: palo para saltar */
+export class Lluvia {
+  constructor() { this.t = 0; this.l = []; this.ev = []; this.sig = 1.4; this.barra = 8.5; this.vida = VIDAS; this.bien = 0; this.inm = 0; this.hist = []; this.id = 0; this.racha = 0; }
+  get nivel() { return Math.min(1, this.t / 38); }
+  lanza(k, x, y, dur, de = null) { const o = { id: ++this.id, k, x, y, r: RK[k] || .3, dur, t: 0, de }; this.l.push(o); this.ev.push({ t: 'lanza', o }); return o; }
+  /** Un compañero avienta un pastel. col y fil van de 0 a 2; si le apuntó más o menos bien, se corrige tantito */
+  ataca(de, col, fil, c) { const x = (col - 1) * 2.1, y = [2.25, 1.3, .7][fil]; return this.lanza('pastel', Math.abs(x - c.x) < 1.15 ? c.x + (x - c.x) * .35 : x, y, 1.45, de); }
+  paso(dt, c) {
+    this.t += dt; if (this.inm > 0) this.inm -= dt; this.hist.push([this.t, c.sa, bultos(c)[0].y + .55]); while (this.hist.length && this.hist[0][0] < this.t - .32) this.hist.shift(); const n = this.nivel, dur = 1.95 - .75 * n;
+    if (this.t > this.barra) { this.barra = this.t + az(5.5, 8) - 2 * n; const k = Math.random() < .55 ? 'alto' : 'bajo'; this.lanza(k, 0, k === 'alto' ? 2.3 : .3, dur + .35); this.sig = this.t + 1.15; }
+    else if (this.t > this.sig) { this.sig = this.t + (1.5 - .85 * n) * az(.8, 1.2); const cae = this.t + dur, b = this.l.some((o) => (o.k === 'alto' || o.k === 'bajo') && Math.abs(this.t + o.dur * (1 - o.t) - cae) < .7); if (!b) { const x = Math.random() < .68 ? lim(c.x + az(-.55, .55), -LIM, LIM) : az(-LIM, LIM), k = uno(KS); this.lanza(k, x, uno([2.25, 2.1, 1.3, 1.2, .8]), dur); if (n > .45 && Math.random() < .35) { const x2 = x + (x > 0 ? -1 : 1) * az(2.7, 3.6); this.lanza(uno(KS), lim(x2, -LIM, LIM), uno([2.2, 1.3]), dur + .12); } } }
+    for (const o of this.l) { o.t += dt / o.dur; if (o.t < 1 || o.ya) continue; o.ya = true; let g = null; if (o.k === 'alto') { if (this.hist.every((h) => h[2] > 2.02)) g = 'cabeza'; } else if (o.k === 'bajo') { if (this.hist.every((h) => h[1] < .34)) g = 'pies'; } else g = bultos(c).find((b) => D(b.x - o.x, b.y - o.y) < (b.r + o.r) * .8)?.n || null;
+      if (g && this.inm <= 0) { this.vida--; this.inm = 1.1; this.racha = 0; o.pego = g; this.ev.push({ t: 'pega', o, g }); } else if (!g) { this.bien++; this.racha++; this.ev.push({ t: 'libra', o }); } }
+    this.l = this.l.filter((o) => (o.pego ? false : o.t < 1.35)); return this.vida > 0;
+  }
 }
