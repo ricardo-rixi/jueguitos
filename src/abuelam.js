@@ -1,6 +1,6 @@
 // La casa de la abuela en el celular: caminar por los cuartos, hacer tareas y travesuras, y votar.
 import { CUARTOS, TAREAS, TRAVESURAS, ESCALERA, ESC, CERCA, LADO, VEL } from './abuela.js';
-import { esc, $, pinta, img, cara } from './util.js';
+import { esc, $, pinta, img, cara } from './util.js'; import { MA } from './abuchat.js';
 const T = (id) => TAREAS.find((t) => t.id === id), Q = (id) => TRAVESURAS.find((t) => t.id === id), lim = (v, a, b) => Math.max(a, Math.min(b, v)), ic = (c, x = '') => `<img src="h/${c}.webp" alt="" draggable="false" ${x}>`;
 /** De la posición en el cuarto (x, z) a la pantalla: [izquierda %, abajo %, tamaño] */
 const lugar = (x, z) => [50 + (x - .5) * (76 + 6 * z), 11 - 7.500 * z, 1 + .1 * z];
@@ -49,23 +49,27 @@ const MINI = {
 };
 
 export function casaCel(D) {
-  const { PAD, parado, manda, manda1, yo, btn, mensaje, vibra, ahora } = D, st = () => D.st(), F = () => st()?.F, me = { c: 3, x: .5, z: .5, d: 1, m: 0 }, otros = {}; let ro = -1, up = 0, hold = 0, mini = null, mid = '', dedo = null, ut = 0, ue = '', aviso = '', hasta = 0, jn = 0, dado = {}, lib = 0, libT = 0, rolV = 0, cua = -1, mov = 0, acaba = null, toco = '', nh = 0, tc = 0;
+  const { PAD, parado, manda, manda1, yo, btn, mensaje, vibra, ahora } = D, st = () => D.st(), F = () => st()?.F, me = { c: 3, x: .5, z: .5, d: 1, m: 0 }, otros = {}; let ro = -1, up = 0, hold = 0, mini = null, mid = '', dedo = null, ut = 0, ue = '', aviso = '', hasta = 0, jn = 0, dado = {}, ps = 0, invT = 0, invL = 0, chN = 0, manA = 0, lib = 0, libT = 0, rolV = 0, cua = -1, mov = 0, acaba = null, toco = '', nh = 0, tc = 0;
   const P = () => F()?.pr?.[yo.id] || {}, vivo = () => F()?.viv.includes(yo.id), he = () => { const p = P(); return new Set([...(p.he || []), ...Object.keys(dado)]); }, juega = () => st()?.f === 'abuela' && F()?.et === 'juega', nom = (i) => esc(D.J(i)?.n || '');
   const di = (t, ms = 2600) => { aviso = t; hasta = ahora() + ms; }, sitio = () => ({ c: me.c, x: +me.x.toFixed(3), z: +me.z.toFixed(2) }), cierra = () => { mini = null; mid = ''; dedo = null; const c = $('#cmi'); if (c) { c.className = ''; c.innerHTML = ''; c._h = ''; } };
   /** Llega el estado de la laptop */
   function msg(d) {
     const f = d.F, p = f.pr?.[yo.id]; PAD.k = ''; if (f.ro !== ro) { ro = f.ro; const q = f.ini?.[yo.id]; if (q) { me.c = 3; me.x = q[0]; me.z = q[1]; } hold = 0; for (const i in otros) delete otros[i]; if (ro <= 1) dado = {}; cierra(); }
-    for (const id in dado) if (p?.he?.includes(id) || ahora() - dado[id] > 6000) delete dado[id]; if (p) { lib = p.lib || 0; libT = ahora(); }
+    for (const id in dado) if (p?.he?.includes(id) || ahora() - dado[id] > 6000) delete dado[id]; if (p) { lib = p.lib || 0; libT = ahora(); invL = p.invs || 0; invT = ahora(); }
     const nn = f.hec?.length || 0; if (nn > nh && f.et === 'juega') { if (p?.rol !== 'travieso') { di('¡ALGUIEN HIZO UNA TRAVESURA!', 3500); vibra([120, 60, 120]); } } nh = nn;
     if (f.et !== 'juega' && mini) cierra(); if (f.jn && f.jn.n !== jn) { jn = f.jn.n; vibra([200, 80, 200]); } if (!f.jn) jn = 0; if (f.et === 'papel' && rolV !== f.k) { rolV = f.k; vibra([60, 60, 60]); }
   }
   /** Mensaje rápido con la posición de todos */
-  function pos(d) { const f = F(); if (f?.mo !== 'abuela' || d.k !== f.k) return; const t = ahora(); for (const i in d.a) { if (i === yo.id) { const o = (otros.yo ||= {}); o.man = d.a[i][6]; continue; } const [c, x, z, q, m, a, man] = d.a[i], o = (otros[i] ||= { c, x: x / 100, z: z / 10 }); if (o.c !== c) { o.x = x / 100; o.z = z / 10; } Object.assign(o, { c, tx: x / 100, tz: z / 10, d: q, m, a, man, t }); } for (const i in otros) if (i !== 'yo' && !d.a[i]) delete otros[i]; }
+  function pos(d) { const f = F(); if (f?.mo !== 'abuela' || d.k !== f.k) return; const t = ahora(); for (const i in d.a) { if (i === yo.id) { const o = (otros.yo ||= {}); o.man = d.a[i][6]; if (o.man && !manA && P().rol !== 'travieso') { di(`¡Alguien te embarró de ${MA[TRAVESURAS[o.man - 1].id]}!`, 4000); vibra([200, 80, 200, 80, 200]); } manA = o.man; continue; } const [c, x, z, q, m, a, man] = d.a[i], o = (otros[i] ||= { c, x: x / 100, z: z / 10 }); if (o.c !== c) { o.x = x / 100; o.z = z / 10; } Object.assign(o, { c, tx: x / 100, tz: z / 10, d: q, m, a, man, t }); } for (const i in otros) if (i !== 'yo' && !d.a[i]) delete otros[i]; }
   /** Lo que se puede hacer donde está parado */
   function cerca() {
     const f = F(), v = vivo(); const de = (q, r = CERCA) => q.c === me.c && Math.abs(q.x - me.x) < r, r = {}; if (ESC.includes(me.c) && Math.abs(me.x - ESCALERA) < .075) r.esc = me.c < LADO ? 'Subir' : 'Bajar'; if (!v) return r; const h = he();
     r.pis = f.pis.map(Q).find((q) => de(q, .11)); r.ta = TAREAS.find((t) => P().ta?.includes(t.id) && !h.has(t.id) && de(t)); if (P().rol === 'travieso') r.mala = TRAVESURAS.find((q) => !f.hec.includes(q.id) && de(q, .1)); return r;
   }
+  const invi = () => Math.max(0, invL - (ahora() - invT) / 1000), junto = () => { let b = null, m = .14; for (const i in otros) { const o = otros[i]; if (i === 'yo' || o.c !== me.c || !F()?.viv.includes(i)) continue; const d = Math.abs((o.tx ?? o.x) - me.x); if (d < m) { m = d; b = i; } } return b; };
+  /** Botón de embarrar: le pasa la mancha al que está junto */
+  function embarra() { const x = junto(); if (!juega() || mini || !P().emb || !x) return; manda('abu', { q: 'emb', id: x, ...sitio() }); vibra([60, 40, 120]); di(`¡Embarraste a ${D.J(x)?.n}!`); }
+  function esconde() { if (!juega() || !P().inv || !vivo() || P().rol !== 'travieso') return; manda('abu', { q: 'inv', id: '1', ...sitio() }); vibra([40, 40, 40, 40, 40]); di('¡Nadie te ve por 15 segundos!'); }
   const espera = () => Math.max(0, lib - (ahora() - libT) / 1000);
   function accion() {
     if (!juega() || mini) return; const r = cerca(); if (r.pis) { manda('abu', { q: 'grita', id: r.pis.id, ...sitio() }); vibra([80, 40, 80]); return di('¡Abuelaaa!'); }
@@ -77,6 +81,7 @@ export function casaCel(D) {
   const loc = (e) => { const b = $('#cmi .mar>div')?.getBoundingClientRect(); if (!b) return null; return parado() ? { x: (e.clientY - b.top) / b.height, y: (b.right - e.clientX) / b.width } : { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height }; };
   addEventListener('pointerdown', (e) => { if (!$('#cmi.ab')) return; if (e.target.closest?.('.cx')) { e.preventDefault(); return cierra(); } if (!mini || dedo !== null) return; const p = loc(e); if (!p) return; e.preventDefault(); dedo = e.pointerId; mini.baja?.(p); }, { passive: false });
   addEventListener('pointermove', (e) => { if (e.pointerId === dedo && mini) { const p = loc(e); if (p) mini.mueve?.(p); } });
+  addEventListener('pointerdown', (e) => { if (e.target.closest?.('#piv')) { e.preventDefault(); esconde(); } }, { passive: false });
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { if (e.pointerId === dedo) { dedo = null; mini?.sube?.(); } });
   /* ---------- pantallas ---------- */
   function vista(yoj) {
@@ -84,34 +89,43 @@ export function casaCel(D) {
     if (s.f === 'final') { const g = tra === (f.fin?.g === 'travieso'); return mensaje(g ? '¡Ganaste!' : 'Perdiste', `El travieso era ${nom(f.fin?.tra)}`, img(yoj, g ? 'f' : 't'), g ? 'bien' : 'mal') + (jefe && !s.R ? `<footer>${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : D.caras()); }
     if (f.et === 'papel') return `<div id="pad" class="cju ${tra ? 'tr' : 'ni'}"><div class="cpa"><img src="${tra ? 'h/1f608.webp' : 'h/1f9f9.webp'}" alt="" onerror="this.src='h/1f475.webp'"><div><h1>${tra ? 'Eres el travieso' : 'Eres un buen nieto'}</h1><p>${tra ? 'Haz travesuras sin que te vean. Te sale la lista en tu celular' : 'Haz tus tareas y descubre quién es el travieso'}</p></div></div></div>`;
     if (['junta', 'votan', 'juicio'].includes(f.et) && f.jn) {
-      const q = f.jn, v = vivo(), h = Q(q.id), ya = q.vot.includes(yo.id) || D.pend().some((x) => x.k === 'abu' && x.v.q === 'voto'), sal = q.sal.includes(yo.id) || D.pend().some((x) => x.k === 'abu' && x.v.q === 'salta'); let c;
+      const q = f.jn, v = vivo(), h = Q(q.id); if (f.et === 'junta') return `<section class="cha"><div class="chh"><h1>¿Quién fue?</h1><strong id="hseg"></strong><div id="chb"></div></div><p class="chq">${q.i === yo.id ? 'Tú viste' : `${nom(q.i)} vio`} que ${h.m}</p><div id="chl"></div>${v ? `<div id="chr">${['Yo no fui', '¿Quién fue?', '¿Me creen?', 'Síganme'].map((t) => `<button type="button" data-t="${t}">${t}</button>`).join('')}</div><form id="chf"><input id="cht" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Escribe quién crees que fue" aria-label="Escribe un mensaje"><button class="bt oro">Mandar</button></form>` : '<p class="chq">Estás castigado. Solo puedes leer</p>'}</section>`; const ya = q.vot.includes(yo.id) || D.pend().some((x) => x.k === 'abu' && x.v.q === 'voto'), sal = q.sal.includes(yo.id) || D.pend().some((x) => x.k === 'abu' && x.v.q === 'salta'); let c;
       if (f.et === 'juicio') c = '<div class="cce"><h1>Mira la laptop</h1></div>'; else if (!v) c = '<div class="cce"><h1>Estás castigado</h1><p>Nada más puedes mirar</p></div>';
-      else if (f.et === 'junta') c = `<div class="cce"><h1>¿Quién fue?</h1><p>${q.i === yo.id ? 'Tú' : nom(q.i)} le gritó a la abuela: ${h.m}</p>${btn('asa', sal ? 'Esperando a los demás' : 'Ya vamos a votar', sal ? 'no' : 'oro')}</div>`;
+      
       else c = ya ? '<div class="cce"><h1>Listo</h1><p>Mira la laptop</p></div>' : `<h2>¿A quién castiga la abuela? <strong id="hseg"></strong></h2><div class="cvo">${f.viv.filter((i) => i !== yo.id).map((i) => `<button data-a="avo" data-v="${esc(i)}"><img src="${cara(D.J(i), 'neutral')}" alt=""><span>${nom(i)}</span></button>`).join('')}<button data-a="avo" data-v="nadie"><i>?</i><span>Nadie</span></button></div>`;
       return `<div id="pad" class="cju">${c}</div>`;
     }
-    return `<div id="pad" class="cas ${tra ? 'tr' : ''}"><div id="ces"><img id="cfo" alt=""><div id="cpi"></div><div id="cma"></div><div id="cgt"></div></div><div id="pjo"><div id="pba"><div id="ppa"></div></div></div><div id="cta"></div><div id="cnm"></div><div id="cav"></div><button id="pco"><span>Travesura</span><i></i></button><button id="ppo"><span></span></button><div id="cmi"></div></div>`;
+    return `<div id="pad" class="cas ${tra ? 'tr' : ''}"><div id="ces"><img id="cfo" alt=""><div id="cpi"></div><div id="cma"></div><div id="cgt"></div></div><div id="pjo"><div id="pba"><div id="ppa"></div></div></div><div id="cta"></div><div id="cnm"></div><div id="cav"></div><button id="pco"><span>Travesura</span><i></i></button><button id="ppo"><span></span></button>${tra ? '<button id="pps"><span></span></button><button id="piv"><img src="h/1f47b.webp" alt=""><span></span></button>' : ''}<div id="cmi"></div></div>`;
   }
+  /** La plática: se llena sin borrar lo que estás escribiendo */
+  function plati() {
+    const l = $('#chl'), f = F(); if (!l || !f?.jn) return; const q = f.jn, ch = q.ch || [], sal = q.sal.includes(yo.id) || D.pend().some((x) => x.k === 'abu' && x.v.q === 'salta'), mio = D.pend().filter((x) => x.k === 'abu' && x.v.q === 'dice').map((x) => [yo.id, x.v.x]), h = [...ch, ...mio].map(([i, x]) => `<div class="${i === yo.id ? 'mi' : ''}"><img src="${cara(D.J(i), 'neutral')}" alt=""><p><b>${nom(i)}</b>${esc(x)}</p></div>`).join('') || '<em>Aquí van a platicar. Los bots te contestan</em>';
+    const ab = l.scrollHeight - l.scrollTop - l.clientHeight < 70; if (pinta(l, h) !== false && (ab || !chN)) l.scrollTop = l.scrollHeight; chN = ch.length; if (vivo()) pinta($('#chb'), btn('asa', sal ? 'Esperando' : 'Votar', sal ? 'no' : 'oro'));
+  }
+  const dice = (x) => { x = String(x || '').trim().slice(0, 90); if (!x || F()?.et !== 'junta' || !vivo()) return; manda('abu', { q: 'dice', n: F().jn.n, x }); vibra(20); setTimeout(() => { const l = $('#chl'); plati(); if (l) l.scrollTop = l.scrollHeight; }, 0); };
+  addEventListener('submit', (e) => { if (e.target.id !== 'chf') return; e.preventDefault(); const t = $('#cht'); dice(t.value); t.value = ''; }); addEventListener('click', (e) => { const b = e.target.closest?.('#chr [data-t]'); if (b) dice(b.dataset.t); });
+  const alto = () => { const v = window.visualViewport; if (v) { document.documentElement.style.setProperty('--vv', v.height + 'px'); document.documentElement.style.setProperty('--vt', v.offsetTop + 'px'); const l = $('#chl'); if (l) l.scrollTop = l.scrollHeight; } }; window.visualViewport?.addEventListener('resize', alto); window.visualViewport?.addEventListener('scroll', alto); alto();
   /** Un cuadro de la animación */
   function paso(t) {
     requestAnimationFrame(paso); const dt = Math.min(.08, (t - up) / 1000); up = t; const pad = $('#pad.cas'), f = F(); if (!pad || !f || f.mo !== 'abuela') { if (mini) cierra(); return; }
-    if (PAD.p !== mov) { if (PAD.p > mov) accion(); mov = PAD.p; } mini?.paso?.(dt); const quieto = mini || hold > 0 || !juega(), an = quieto ? 0 : Math.hypot(PAD.x, PAD.y); me.m = an > .15 ? 1 : 0;
+    if (PAD.s !== ps) { if (PAD.s > ps) embarra(); ps = PAD.s; } if (PAD.p !== mov) { if (PAD.p > mov) accion(); mov = PAD.p; } mini?.paso?.(dt); const quieto = mini || hold > 0 || !juega(), an = quieto ? 0 : Math.hypot(PAD.x, PAD.y); me.m = an > .15 ? 1 : 0;
     if (me.m) { if (Math.abs(PAD.x) > .12) { me.x += PAD.x * VEL * dt; me.d = PAD.x < 0 ? -1 : 1; } me.z = lim(me.z + PAD.y * 1.4 * dt, 0, 1); const l = me.c % LADO; if (me.x < 0) { if (l) { me.c--; me.x = .995; } else me.x = 0; } if (me.x > 1) { if (l < LADO - 1) { me.c++; me.x = .005; } else me.x = 1; } } envia();
     const r = juega() ? cerca() : {}, h = he(), W = pad.clientWidth, H = pad.clientHeight, w = Math.max(W, H * 16 / 9), hh = w * 9 / 16, e = $('#ces'), sx = lugar(me.x, me.z)[0] / 100 * w; e.style.width = w + 'px'; e.style.height = hh + 'px'; e.style.transform = `translateX(${-lim(sx - W / 2, 0, w - W)}px)`;
     if (cua !== me.c || !$('#cfo').getAttribute('src')) { cua = me.c; $('#cfo').src = `c/casa-${CUARTOS[me.c].id}.webp`; }
     /* travesuras hechas, marcas de lo que falta y personajes */
     pinta($('#cpi'), TRAVESURAS.filter((q) => q.c === me.c && f.hec.includes(q.id)).map((q) => { const [x, y] = lugar(q.x, .1); return `<div style="left:${x}%;bottom:${y - 2.5}%">${mancha(q)}</div>`; }).join(''));
     const m = [], l = me.c % LADO, ta = vivo() ? (P().ta || []) : []; for (const id of ta) { const q = T(id); if (q.c === me.c && !h.has(id)) m.push([q.x, 'ta', '!']); } if (vivo() && P().rol === 'travieso') for (const q of TRAVESURAS) if (q.c === me.c && !f.hec.includes(q.id)) m.push([q.x, 'ma', '!']); if (ESC.includes(me.c)) m.push([ESCALERA, 'es', me.c < LADO ? '↑' : '↓']); pinta($('#cma'), m.map(([x, c, s]) => `<b class="${c}" style="left:${lugar(x, 0)[0]}%">${s}</b>`).join(''));
-    const g = $('#cgt'), lista = [{ i: yo.id, ...me, a: mini || hold > 0 ? 1 : 0, man: otros.yo?.man, yo: 1, fan: !vivo() }]; for (const i in otros) { if (i === 'yo') continue; const o = otros[i], q = o.tx - o.x, z = o.tz - o.z; o.x += lim(q, -dt * VEL * 1.5, dt * VEL * 1.5) || 0; o.z += z * Math.min(1, dt * 6) || 0; if (o.c === me.c) lista.push({ i, ...o, m: o.m || Math.abs(q) > .015 }); }
+    const g = $('#cgt'), lista = [{ i: yo.id, ...me, a: mini || hold > 0 ? 1 : 0, man: otros.yo?.man, yo: 1, fan: !vivo() || invi() > 0 }]; for (const i in otros) { if (i === 'yo') continue; const o = otros[i], q = o.tx - o.x, z = o.tz - o.z; o.x += lim(q, -dt * VEL * 1.5, dt * VEL * 1.5) || 0; o.z += z * Math.min(1, dt * 6) || 0; if (o.c === me.c) lista.push({ i, ...o, m: o.m || Math.abs(q) > .015 }); }
     const vi = new Set(); for (const o of lista) { vi.add(o.i); let n = [...g.children].find((x) => x.dataset.i === o.i); if (!n) { const j = D.J(o.i); if (!j) continue; n = document.createElement('div'); n.dataset.i = o.i; n.innerHTML = `<div class="cue"><img src="${img(j)}" alt=""><u></u></div><b>${esc(j.n)}</b>`; g.append(n); } const [x, y, s] = lugar(o.x, o.z); n.className = `${o.m ? 'anda' : ''} ${o.a ? 'ocu' : ''} ${o.yo ? 'yo' : ''} ${o.fan ? 'fan' : ''}`; n.style.cssText = `left:${x.toFixed(2)}%;bottom:${y.toFixed(2)}%;z-index:${Math.round(o.z * 50) + 1};--s:${s.toFixed(3)};--d:${o.d || 1}`; const u = n.querySelector('u'); u.style.background = o.man ? TRAVESURAS[o.man - 1]?.t : ''; u.hidden = !o.man; } for (const n of [...g.children]) if (!vi.has(n.dataset.i)) n.remove();
     /* botones y textos */
     const tr = P().rol === 'travieso' && vivo(), es = espera(), c = $('#pco'), a = $('#ppo'), pu = tr && r.mala && es <= 0 && !mini; if (pu && (PAD.c || (PAD.tc || 0) !== tc)) toco = r.mala.id; tc = PAD.tc || 0; if (!pu || toco !== r.mala.id) toco = ''; if (toco) { hold += dt; if (hold >= 2) { hold = 0; PAD.c = 0; toco = ''; lib = 15; libT = ahora(); manda('abu', { q: 'mala', id: r.mala.id, ...sitio() }); vibra([60, 40, 60, 40, 200]); di('¡Travesura hecha! Corre'); } } else hold = 0;
     c.hidden = !tr; c.classList.toggle('no', !pu); c.style.setProperty('--n', pu ? hold / 2 : tr ? 1 - Math.min(1, es / 16) : 0); pinta(c.firstElementChild, es > 0 ? `Espera ${Math.ceil(es)}` : toco ? 'Haciendo…' : pu ? r.mala.n : 'Travesura'); const tx = r.pis ? '¡Abuelaaa!' : r.ta ? r.ta.b : r.esc || ''; a.className = r.pis ? 'gri tomable' : r.ta || r.esc ? 'tomable' : 'no'; pinta(a.firstElementChild, r.pis || r.ta || r.esc ? tx : '');
+    const em = $('#pps'), pi = $('#piv'); if (em) { em.hidden = pi.hidden = !tr; const x = tr && P().emb && !mini ? junto() : null; em.classList.toggle('no', !x); pinta(em.firstElementChild, x ? `Embarrar a ${nom(x)}` : 'Embarrar'); const iv = invi(); pi.classList.toggle('no', !P().inv && iv <= 0); pinta(pi.lastElementChild, iv > 0 ? `${Math.ceil(iv)}` : P().inv ? 'Invisible' : 'Usado'); }
     pinta($('#cta'), !vivo() ? '<h3>Estás castigado</h3><p>Puedes pasear y mirar</p>' : tr ? `<h3>Tus travesuras</h3>${TRAVESURAS.map((q) => `<p class="${f.hec.includes(q.id) ? 'ya' : q.c === me.c ? 'aqui' : ''}">${q.n}<em>${CUARTOS[q.c].n}</em></p>`).join('')}` : `<h3>Tus tareas</h3>${ta.map((id) => `<p class="${h.has(id) ? 'ya' : T(id).c === me.c ? 'aqui' : ''}">${T(id).n}<em>${CUARTOS[T(id).c].n}</em></p>`).join('')}`);
     pinta($('#cnm'), `${l ? `<span>‹ ${CUARTOS[me.c - 1].n}</span>` : '<span></span>'}<b>${CUARTOS[me.c].n}</b>${l < 3 ? `<span>${CUARTOS[me.c + 1].n} ›</span>` : '<span></span>'}`); pinta($('#cav'), ahora() < hasta ? `<b>${esc(aviso)}</b>` : '');
   }
   requestAnimationFrame(paso);
   const boton = (a, v) => { if (a === 'asa' && F()?.et === 'junta') manda('abu', { q: 'salta', n: F().jn.n }); if (a === 'avo' && F()?.et === 'votan') manda('abu', { q: 'voto', n: F().jn.n, x: v }); vibra(25); };
-  return { msg, pos, vista, boton, me, cerca, accion, get mini() { return mini; }, termina: () => acaba?.(), ta: () => (P().ta || []).filter((x) => !he().has(x)).map(T), espera, rol: () => P().rol };
+  return { msg, pos, vista, plati, dice, embarra, esconde, junto, boton, me, cerca, accion, get mini() { return mini; }, termina: () => acaba?.(), ta: () => (P().ta || []).filter((x) => !he().has(x)).map(T), espera, rol: () => P().rol };
 }
 export const precargaCasa = () => { for (const c of CUARTOS) new Image().src = `c/casa-${c.id}.webp`; };

@@ -1,13 +1,14 @@
+import { Platica, entiende } from './src/abuchat.js';
 import { Casa, TAREAS, TRAVESURAS } from './src/abuela.js';
 const mal = (m) => { throw new Error('abuela: ' + m); };
 // Partidas enteras con puros bots, para ver que terminen y que esté parejo
 const res = {}; for (let n = 3; n <= 8; n++) {
-  let g = 0, t = 0, j = 0, tarde = 0; const N = 300; for (let k = 0; k < N; k++) {
-    const l = [...'abcdefgh'].slice(0, n), C = new Casa([], l); let s = 0; while (!C.fin && s < 420) { C.paso(.1); s += .1; if (C.junta) { j++; C.juicio(); C.sigue(); } } if (!C.fin) { tarde++; C.tarde(); } g += C.fin === 'nietos'; t += s;
+  let g = 0, t = 0, j = 0, tarde = 0, aj = 0, ax = 0; const N = 300; for (let k = 0; k < N; k++) {
+    const l = [...'abcdefgh'].slice(0, n), C = new Casa([], l); let s = 0; while (!C.fin && s < 420) { C.paso(.1); s += .1; if (C.junta) { j++; const P = new Platica(C, (i) => i); for (let z = 0; z < 160; z++) P.paso(.1); C.juicio(); aj += C.junta.ok ? 1 : 0; ax += C.junta.x ? 1 : 0; C.sigue(); } } if (!C.fin) { tarde++; C.tarde(); } g += C.fin === 'nietos'; t += s;
     if (C.hechas.length + C.extra > C.meta + 1) mal('barra pasada'); if (new Set(C.hechas).size !== C.hechas.length) mal('travesura repetida');
-  } res[n] = `${n}: nietos ${Math.round(g / N * 100)}% ${Math.round(t / N)}s juntas ${(j / N).toFixed(1)} tarde ${tarde}`;
+  } res[n] = `${n}: nietos ${Math.round(g / N * 100)}% ${Math.round(t / N)}s juntas ${(j / N).toFixed(1)} tarde ${tarde} castigan ${ax} bien ${aj}`;
 }
-console.log(Object.values(res).join(' | '));
+console.log(Object.values(res).join('\n'));
 // Reglas
 { const C = new Casa(['a', 'b', 'c', 'd']); if (C.ta[C.tra].length) mal('el travieso trae tareas'); const b = C.todos.filter((i) => i !== C.tra), i = b[0], id = C.ta[i][0], q = TAREAS.find((t) => t.id === id), ir = (i, q) => C.mueve(i, q.c, q.x, .5, 1, 0, 0);
   ir(i, { c: (q.c + 1) % 8, x: .5 }); if (C.limpia(i, id)) mal('tarea desde lejos'); ir(i, q); if (!C.limpia(i, id) || C.limpia(i, id)) mal('tarea'); if (C.bien() !== 1) mal('cuenta');
@@ -16,4 +17,9 @@ console.log(Object.values(res).join(' | '));
   C.libre = 0; const z = TRAVESURAS[2]; ir(C.tra, z); C.ensucia(C.tra, z.id); ir(i, z); C.grita(i, z.id); for (const x of C.vivos) C.vota(x, x === b[1] ? 'nadie' : b[1]); const J = C.juicio(); if (J.x !== b[1] || J.ok || C.mal() !== 3) mal('castigo equivocado'); C.sigue(); if (C.vive(b[1]) || C.fin) mal('sigue jugando');
   C.libre = 0; const y = TRAVESURAS[3]; ir(C.tra, y); C.ensucia(C.tra, y.id); ir(i, y); C.grita(i, y.id); for (const x of C.vivos) C.vota(x, x === C.tra ? i : C.tra); C.juicio(); C.sigue(); if (C.fin !== 'nietos' || C.ganan().includes(C.tra) || C.ganan().length !== 3) mal('atrapado'); }
 { const C = new Casa(['a', 'b', 'c', 'd', 'e']), t0 = C.total, b = C.todos.find((i) => i !== C.tra); C.saca(b); if (C.total >= t0 || C.fin) mal('se va uno'); C.saca(C.tra); if (C.fin !== 'nietos') mal('se va el travieso'); }
+// Embarrar e invisible
+{ const C = new Casa(['a', 'b', 'c', 'd']), T = C.tra, [x, y] = C.todos.filter((i) => i !== T), s = TRAVESURAS[1], ir = (i, q) => C.mueve(i, q.c, q.x, .5, 1, 0, 0); ir(T, s); ir(x, s); if (C.embarra(T, x)) mal('embarra sin travesura'); C.libre = 0; C.ensucia(T, s.id); if (C.embarra(x, T)) mal('embarra un nieto'); if (C.embarra(T, y)) mal('embarra de lejos'); if (!C.embarra(T, x) || C.man[x]?.id !== s.id || C.embarra(T, x)) mal('embarrar'); if (C.esconde(x) || !C.esconde(T) || C.seve(T) || !C.seve(x)) mal('invisible'); for (let k = 0; k < 152; k++) C.paso(.1); if (!C.seve(T) || C.esconde(T)) mal('invisible una vez'); }
+{ let v = 0; for (let k = 0; k < 40; k++) { const C = new Casa(['a'], ['b', 'c', 'd']); if (C.tra !== 'a') { k--; continue; } C.esconde('a'); const s = TRAVESURAS[1]; C.libre = 0; for (const i of C.todos) Object.assign(C.p[i], { c: 1, x: .8 }); C.ensucia('a', s.id); v += C.bots.some((b) => C.ia[b].pr.some((p) => p.x === 'a')); } if (v) mal('ven al invisible'); }
+// Lo que entienden
+{ const G = [['a', 'Ricardo'], ['b', 'Panda'], ['c', 'Ana'], ['d', 'Toro']], T = [['fue ana', 'acusa', 'c'], ['yo creo que fue Panda!!', 'acusa', 'b'], ['yo no fui', 'nofui'], ['yo estaba en la cosina', 'coartada', null, 1], ['en el baño', 'coartada', null, 4], ['me creen?', 'crees'], ['panda me crees', 'crees'], ['quien fue?', 'quien'], ['quien creen que fue', 'quien'], ['siganme', 'sigue', 'a'], ['me siguen?', 'sigue', 'a'], ['sigan a toro', 'sigue', 'd'], ['no me sigan', 'nosigue'], ['ana no fue', 'defiende', 'c'], ['toro es inocente', 'defiende', 'd'], ['donde estabas panda', 'donde'], ['donde estaban', 'donde'], ['me embarraron', 'embarrado'], ['creen que fue ana?', 'opina', 'c'], ['vi a toro en la sala', 'acusa', 'd', 3], ['por que?', 'porque'], ['fui yo', 'confieso'], ['no voten', 'nadie'], ['hola', 'hola'], ['pannda fue', 'acusa', 'b'], ['toro embarro a ana', 'acusa', 'd'], ['sospechan de mi?', 'crees'], ['alguien vio algo?', 'quien'], ['voten por ana', 'acusa', 'c'], ['asdkj', 'nada'], ['yo estaba con ana en el atico', 'coartada', null, 7]]; for (const [t, k, x, c] of T) { const a = entiende(t, 'a', G); if (a.k !== k || (x && a.x !== x) || (c !== undefined && a.c !== c)) mal(`"${t}" → ${JSON.stringify(a)}`); } }
 console.log('abuela ok');

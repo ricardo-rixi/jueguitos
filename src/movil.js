@@ -359,7 +359,7 @@ function dibuja() {
   if (edita) { document.body.dataset.f = 'perfil'; return perfil(); }
   if (!st || !mio()) { document.body.dataset.f = 'espera'; pinta(u, mensaje('Entrando…', st && st.js.length >= 8 ? 'La sala está llena' : '', img(yo))); return; }
   const l = ladoMio(); document.body.dataset.f = st.f; document.body.dataset.r = st.f === 'turno' && l ? (st.m.t === l ? 'dis' : 'ata') : st.f === 'res' && l ? (gano() ? 'bien' : 'mal') : st.f === 'fin' && l ? (st.g === yo.id ? 'bien' : 'mal') : (st.f === 'campeon' || st.f === 'rey') && st.g === yo.id ? 'bien' : st.f === 'final' && enF() >= 0 ? ((st.F.mo === 'abuela' ? (st.F.pr?.[yo.id]?.rol === 'travieso' ? 'travieso' : 'nietos') : st.F.pr?.[yo.id]?.rol ? 'imp' : 'cui') === st.F.fin?.g ? 'bien' : 'mal') : st.f === 'podio' && enF() >= 0 ? ((st.F.eqg ? st.F.eqg.includes(yo.id) : st.g === yo.id) ? 'bien' : 'mal') : '';
-  pinta(u, vista()); dibuViva(); libreta(); reloj(); garraViva();
+  pinta(u, vista()); dibuViva(); if (st.F?.mo === 'abuela') ABU.plati(); libreta(); reloj(); garraViva();
 }
 function reloj() { const hs = $('#hseg'); if (hs) hs.textContent = lim ? Math.ceil(Math.max(0, lim - ahora()) / 1000) : ''; const s = $('#seg'); if (!s || !st) return; const q = Math.max(0, lim - ahora()); s.textContent = String(Math.ceil(q / 1000)).padStart(2, '0'); $('#barra').style.width = Math.min(100, q / st.seg / 10) + '%'; if (q <= 0 && st.f === 'turno' && lim && sel !== null && env !== tn) confirma(); }
 function confirma() { if (sel === null || env === tn || !ladoMio()) return; env = tn; manda('zona', { tn, z: sel }); vibra(40); dibuja(); }
