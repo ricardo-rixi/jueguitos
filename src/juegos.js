@@ -8,6 +8,7 @@ export const JUEGOS = [
   { id: 'escon', n: 'Escondidas', im: 'h/1f50e.webp', c: '#2f8f1f', min: 1 },
   { id: 'globo', n: 'Infla el globo', im: 'g/rosa.webp', c: '#2b6fe0', min: 1 },
   { id: 'dibuja', n: 'Dibuja y adivina', im: 'h/1f3a8.webp', c: '#c2247f', min: 1 },
+  { id: 'gara', n: 'Garabato exprés', im: 'h/1f355.webp', c: '#d43a2f', min: 1 },
   { id: 'abuela', n: 'La casa de la abuela', im: 'h/1f475.webp', c: '#3a4fc4', min: 1 },
   { id: 'laber', n: 'Carrera de laberinto', im: 'h/1f3c1.webp', c: '#1f9c4a', min: 1 },
   { id: 'esquiva', n: '¡Esquiva!', im: 'h/1f967.webp', c: '#12063a', min: 1 },
