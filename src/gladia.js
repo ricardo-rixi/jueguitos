@@ -22,7 +22,8 @@ export class Combate {
   }
   /** Avienta la pelota al compañero que quede más hacia donde apunta */
   pasa(i) { const q = this.q[i]; if (this.bol || !q?.pel || !this.libre(q)) return false; const [x, z] = this.dir(q), l = this.eq[q.s].map((k) => this.q[k]).filter((o) => o !== q && !o.pel && !(o.cae > 0)).map((o) => { const dx = o.x - q.x, dz = o.z - q.z, d = hip(dx, dz) || 1; return [(dx * x + dz * z) / d - d * .03, o]; }).sort((a, b) => b[0] - a[0]); if (!l.length) return false; const o = l[0][1], d = hip(o.x - q.x, o.z - q.z); q.pel = false; this.vue.push({ de: i, a: o.i, x: q.x, z: q.z, x0: q.x, z0: q.z, t: 0, T: Math.max(.25, d / 13), d }); this.ev.push({ t: 'pase', i }); return true; }
-  tumba(o, q) { if (o.cae > 0 || o.inm > 0) return; o.cae = o.at ? 1.3 : .8; o.inm = o.cae + .9; if (o.pel) { o.pel = false; this.ev.push({ t: 'suelta', i: o.i }); } this.ev.push({ t: 'tacle', i: o.i, x: q.i }); }
+  /** En el círculo de las pelotas no se vale taclear a quien ataca */
+  tumba(o, q) { if (o.cae > 0 || o.inm > 0 || (o.at && CESTOS.some((c) => hip(c.x - o.x, c.z - o.z) < 2.1))) return; o.cae = o.at ? 1.3 : .8; o.inm = o.cae + .9; if (o.pel) { o.pel = false; this.ev.push({ t: 'suelta', i: o.i }); } this.ev.push({ t: 'tacle', i: o.i, x: q.i }); }
   punto(q, k) { const m = this.metas[k]; this.pts += m.v; this.por[q.i] += m.v; q.ult = k; m.off = this.bol ? 6 : 1.2; this.ev.push({ t: 'punto', i: q.i, k, v: m.v }); }
   paso(dt) {
     this.t += dt; for (const m of this.metas) m.off = Math.max(0, m.off - dt); for (const c of this.caj) c.t = Math.max(0, c.t - dt); const Q = this.js.map((i) => this.q[i]);
@@ -56,11 +57,12 @@ export class PilotoG {
     if (q.at) {
       if (!c.bol && !q.pel) o = [...CESTOS].sort((a, b) => D(a, q) - D(b, q))[0]; else { const n = (m, k) => D(m, q) - (c.bol ? 0 : m.v * 1.1) - Math.min(3.5, ...R.map((x) => D(m, x))) * 1.3 + (k === this.m ? -1.6 : 0) + (m.off > 1 ? 4 : 0); const l = c.metas.map((m, k) => [k, n(m, k)]).filter(([k]) => k !== q.ult).sort((a, b) => a[1] - b[1]); this.m = l[0][0]; o = c.metas[this.m]; }
       if (!c.bol && q.pel && cer && D(cer, q) < 2.2 && Math.random() < .3 * this.tino) { const b = c.eq[q.s].map((k) => c.q[k]).find((x) => x !== q && !x.pel && c.libre(x) && Math.min(...R.map((y) => D(x, y))) > 2.4); if (b) { c.mueve(q.i, b.x - q.x, b.z - q.z); c.pasa(q.i); return; } }
+      if (!q.pod && !q.pel) { const b = c.caj.find((b) => !(b.t > 0) && D(b, q) < 3); if (b && Math.random() < .7) o = b; }
       if (cer && D(cer, q) < (c.bol ? 2.6 : 1.7) && D(o, q) > 2 && Math.random() < .16) emb = true;
     } else {
       const cl = (x) => (c.bol ? Math.min(...c.metas.map((m, k) => (k === x.ult ? 9 : D(m, x)))) : (x.pel ? 0 : 5) + Math.min(...c.metas.map((m) => D(m, x))) * .4), y = c.eq[q.s], k = y.indexOf(q.i), ob = R.map((x) => [x, D(x, q) * .55 + cl(x) + (y.some((z, j) => j < k && c.q[z].obj === x.i) ? 4 : 0)]).sort((a, b) => a[1] - b[1])[0][0]; q.obj = ob.i;
       const m = c.metas.map((m, j) => [m, D(m, ob) + (j === ob.ult ? 6 : 0) - (c.bol ? 0 : m.v)]).sort((a, b) => a[1] - b[1])[0][0], d = D(ob, q), f = lim(d * .16, 0, .7), px = ob.x + ob.vx * f, pz = ob.z + ob.vz * f, w = d < (c.bol ? 3 : 2.6) ? 0 : .42; o = { x: px + (m.x - px) * w, z: pz + (m.z - pz) * w }; if (d < (c.bol ? 2.7 : 1.75) && (c.bol || ob.pel || Math.random() < .3) && Math.random() < .5 * this.tino) emb = true;
-      if (c.bol && q.est > 1.9) o = { x: 0, z: 0 };
+      if (c.bol && q.est > 1.9) o = { x: 0, z: 0 }; if (!c.bol) for (const s of CESTOS) if (D(o, s) < 2.9) { const d = D(o, s) || 1, u = d > .1 ? [(o.x - s.x) / d, (o.z - s.z) / d] : [-Math.sign(s.x), 0]; o = { x: s.x + u[0] * 2.9, z: s.z + u[1] * 2.9 }; }
     }
     const er = (1 - this.tino) * .9; let x = o.x - q.x + (Math.random() - .5) * er * 2, z = o.z - q.z + (Math.random() - .5) * er * 2; if (c.bol) { x -= q.vx * .42; z -= q.vz * .42; } if (q.at) for (const e of R) { const d = D(e, q); if (d < 2.6 && c.libre(e) && d < D(o, q) + 1) { const s = (2.6 - d) * (c.bol ? .8 : 1.5); x += (q.x - e.x) / d * s - (q.z - e.z) / d * s * .5; z += (q.z - e.z) / d * s + (q.x - e.x) / d * s * .5; } }
     if (!c.bol) for (const m of c.metas) { const d = D(m, q); if (m !== o && d < 1.5) { x += (q.x - m.x) / d * 1.2; z += (q.z - m.z) / d * 1.2; } } const n = hip(x, z) || 1, g = Math.min(1, n / (c.bol ? 1.2 : .5)); c.mueve(q.i, x / n * g, z / n * g); if (emb) c.embiste(q.i);
