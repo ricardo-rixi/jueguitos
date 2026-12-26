@@ -7,7 +7,7 @@ export async function cargarElenco(url, prog) {
   for (;;) { const { done, value } = await rd.read(); if (done) break; pz.push(value); n += value.length; prog?.(Math.min(1, n / tot)); }
   const z = new Uint8Array(n); let o = 0; for (const p of pz) { z.set(p, o); o += p.length; }
   const k = new TextEncoder().encode('jueguitos'); for (let i = 0; i < 4096; i++) z[i] ^= k[i % 9];
-  const buf = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const buf = window.DecompressionStream ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : (await import('three/examples/jsm/libs/fflate.module.js')).gunzipSync(z).buffer;
   const len = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len))), b0 = 8 + len;
   const arr = ([of, c, t]) => new T[t](buf, b0 + of, c);
   // Blender (x,y,z) -> three (x,z,-y)
