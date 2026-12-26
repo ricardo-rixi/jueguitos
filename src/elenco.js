@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gorro } from './gorros.js'; import { dibujarKit } from './datos.js';
+import { gorro, paja } from './gorros.js'; import { dibujarKit } from './datos.js';
 const SC = 8000; let D = null;
 const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array, u32: Uint32Array };
 export async function cargarElenco(url, prog) {
@@ -45,7 +45,7 @@ export class Muneco {
   /** Sentado con las piernas al frente: gira cada pierna entera desde la cadera */
   sienta() { const y = new THREE.Vector3(0, 1, 0), x = new THREE.Vector3(1, 0, 0); this.sen = Object.entries(D.idx).filter(([n]) => /^(thigh|leg|foot|toes)/.test(n)).map(([n, i]) => [i, new THREE.Quaternion().setFromAxisAngle(y, n.endsWith('.l') ? .3 : -.3).multiply(new THREE.Quaternion().setFromAxisAngle(x, -1.42))]); }
   /** Le pone lo que ha ganado. Va pegado al hueso de la cabeza */
-  viste(w) { if (this.w === w) return; this.w = w; this.go?.removeFromParent(); const x = gorro(this.id, w); this.go = null; if (x) { const i = D.idx['c_head.x'], o = this.go = new THREE.Group(); o.add(x); o.matrixAutoUpdate = false; o.matrix.copy(D.inv[i]); this.h[i].add(o); } }
+  viste(w) { if (this.w === w) return; this.w = w; this.go?.removeFromParent(); const x = w === 'paja' ? paja(this.id) : gorro(this.id, w); this.go = null; if (x) { const i = D.idx['c_head.x'], o = this.go = new THREE.Group(); o.add(x); o.matrixAutoUpdate = false; o.matrix.copy(D.inv[i]); this.h[i].add(o); } }
   cara(e) { this.exp = e; for (const c of CARAS) if (this.m[c]) this.m[c].visible = c === e; const s = !!this.m.shut; if (this.m.open) this.m.open.visible = !(s && CERRADA[e]); if (s) this.m.shut.visible = !!CERRADA[e]; }
   clip(n, { fade = .18, vel = 1, desde = 0 } = {}) { this.ant = this.act; this.act = { c: D.clips[n], n, t: desde, vel }; this.mez = fade ? 0 : 1; this.fade = fade || 1; }
   muestra(a, i, p, q) {
