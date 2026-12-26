@@ -11,3 +11,4 @@ for (let n = 2; n <= 8; n++) {
     } assert(e.pts[w] >= 10 && js.every((i) => i === w || e.pts[i] < e.pts[w])); rs += e.r;
   } console.log(`${n} jugadores: ${(rs / 2000).toFixed(1)} rondas, se salvan ${(sal / tot * 100).toFixed(0)}%`);
 } console.log('escondidas ok');
+{ for (let n = 2; n <= 8; n++) for (let v = 0; v < 200; v++) { const js = [...'abcdefgh'].slice(0, n), X = new Escondite(js), b = []; for (let k = 0; k < n * 3; k++) { X.nueva(js); b.push(X.busca); } for (let k = 0; k < 3; k++) if (new Set(b.slice(k * n, k * n + n)).size !== n) throw new Error('alguien repitió antes de tiempo'); for (let k = 1; k < b.length; k++) if (b[k] === b[k - 1]) throw new Error('dos seguidas'); } console.log('orden de buscar ok'); }
