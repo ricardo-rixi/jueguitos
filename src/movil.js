@@ -76,7 +76,7 @@ function vista() {
   return m ? espectador() : mensaje('Mira la laptop', '', img(me));
 }
 function fiestaMsg(d) {
-  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } if (d.F.mo === 'dibuja' || d.F.mo === 'mano') return dibuMsg(d); if (d.F.mo === 'laber') return labeMsg(d); if (d.F.mo === 'gara') return garaMsg(d); if (d.F.mo === 'abuela') { libre = false; if (d.f === 'intro') precargaCasa(); return ABU.msg(d); } libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
+  if (d.F.mo === 'casa') return casaMsg(d); if (d.F.mo === 'escon') return esconMsg(d); if (d.F.mo === 'globo') return globoMsg(d); if (d.F.mo === 'esquiva') { libre = false; return; } if (d.F.mo === 'dibuja' || d.F.mo === 'mano') return dibuMsg(d); if (d.F.mo === 'laber') return labeMsg(d); if (d.F.mo === 'gara') return garaMsg(d); if (d.F.mo === 'torre') { libre = false; if (d.f === 'torre' && d.F.tn !== toN) { toN = d.F.tn; gx = .5; gd = 0; if (d.F.tu === yo.id) vibra([60, 50, 60]); } return; } if (d.F.mo === 'abuela') { libre = false; if (d.f === 'intro') precargaCasa(); return ABU.msg(d); } libre = false; const F = d.F, k = F.js.indexOf(yo.id); if (!cargadas) { cargadas = true; if (F.meta === 5) for (const a in ANIMALES) new Image().src = `p/${a}-m.webp`; } if (k < 0) return;
   if (d.f === 'intro') { gx = (k + .5) / F.js.length; gm = 0; cN = -1; gHasta = 0; gAviso = ''; eN = 0; }
   const m = F.msg?.[yo.id]; if (d.f === 'garra' && m && m.n !== gm) { gm = m.n; gAviso = { punto: '¡Lo tienes!', cae: 'Se te cayó', nada: 'No agarraste nada', ajeno: 'Ese no es de tu color' }[m.t]; gHasta = ahora() + 2200; vibra(m.t === 'punto' ? [60, 40, 60, 40, 140] : 120); }
   if (d.f === 'campana') {
@@ -113,6 +113,14 @@ function dibuViva() {
 }
 function adivina(t) { dMis.push(t); if (dMis.length > 40) dMis.shift(); manda('adi', { r: dk, t }); vibra(20); dibuViva(); }
 function intenta(t) { t = t.trim().slice(0, 30); if (!t || !limpia(t)) return; const c = corrige(t); if (c && limpia(c) !== limpia(t)) { dProp = [t, c]; dibuViva(); } else adivina(t); }
+/* ---------- torre de animales ---------- */
+let toN = 0;
+function torreVista(me) {
+  const F = st.F, f = st.f, n = (i) => esc(J(i)?.n || ''); if (f === 'intro') return mensaje('Torre de animales', 'Pon tu animal sin que se caiga nada. Gana el último que quede', 'h/1f992.webp') + `<footer>${btn('listo', 'Listo', 'oro ' + (st.ls.includes(yo.id) ? 'no' : ''))}</footer>`;
+  if (!F.tu) return mensaje('Mira la laptop', '', img(me)); if (!F.js.includes(yo.id)) return mensaje('Mira la laptop', 'Entras en la próxima partida', img(me)); if (F.et === 'fuera' && F.sale === yo.id) return mensaje('¡Se cayó!', 'Quedaste fuera', img(me, 't'), 'mal'); if (!F.viv.includes(yo.id)) return mensaje('Estás fuera', `Le toca a ${n(F.tu)}`, img(me, 't')) + caras();
+  if (F.tu !== yo.id || F.et === 'fuera') return mensaje(F.et === 'fuera' ? `¡${n(F.sale)} queda fuera!` : `Le toca a ${n(F.tu)}`, 'Mira la laptop', img(me)) + caras(); if (F.et !== 'apunta' || pend.some((p) => p.k === 'baja')) return mensaje('¡Que no se caiga!', 'Mira la laptop', img(me));
+  return `<section class="cgarra" style="--c:var(--oro)"><div class="cab"><h1>Te toca</h1><strong id="hseg"></strong></div><p>Mueve tu animal y suéltalo con cuidado</p><div id="riel"><button data-d="-1" aria-label="Izquierda">${FLE}<span>Izquierda</span></button><button data-d="1" aria-label="Derecha">${FLE}<span>Derecha</span></button></div><button id="bajar" data-a="bajar" class="bt oro">Soltar</button></section>`;
+}
 /* ---------- dibuja con la mano ---------- */
 let mCol = '', mR = 0;
 function manoVista(me) {
@@ -267,7 +275,7 @@ function escribe(t) { t = t.trim().slice(0, 70); if (t && st.F?.pr?.[yo.id]?.cha
 function fiestaVista(me) {
   const F = st.F, k = enF(), f = st.f, jefe = st.h === yo.id, col = k >= 0 ? COLORES[k] : null;
   if (k < 0) return mensaje('Mira la laptop', 'Entras en la próxima', img(me)) + caras();
-  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me); if (F.mo === 'dibuja' && f !== 'podio') return dibuVista(me); if (F.mo === 'mano' && f !== 'podio') return manoVista(me); if (F.mo === 'laber' && f !== 'podio') return labeVista(me); if (F.mo === 'abuela') return ABU.vista(me); if (F.mo === 'gara' && f !== 'podio') return garaVista(me);
+  if (F.mo === 'casa') return casaVista(me); if (F.mo === 'escon' && f !== 'podio') return esconVista(me); if (F.mo === 'globo' && f !== 'podio') return globoVista(me); if (F.mo === 'esquiva' && f !== 'podio') return esqVista(me); if (F.mo === 'dibuja' && f !== 'podio') return dibuVista(me); if (F.mo === 'mano' && f !== 'podio') return manoVista(me); if (F.mo === 'torre' && f !== 'podio') return torreVista(me); if (F.mo === 'laber' && f !== 'podio') return labeVista(me); if (F.mo === 'abuela') return ABU.vista(me); if (F.mo === 'gara' && f !== 'podio') return garaVista(me);
   if (f === 'intro') { const l = st.ls.includes(yo.id); return (F.mo === 'campana' ? mensaje('Campanazo', 'Mira la mesa en la laptop. Si hay exactamente 5 de una fruta, toca la campana', 'p/campana.webp') : F.mo === 'garra' ? `<section class="msj"><div class="micolor" style="background:${col[1]}"></div><h1>Tu color es ${col[0].toLowerCase()}</h1><p>Agarra 3 peluches con ese borde</p></section>` : mensaje('Encuentra el personaje', 'Lee la pista en la laptop y toca aquí el animal correcto', img(me))) + `<footer>${btn('listo', 'Listo', 'oro ' + (l ? 'no' : ''))}</footer>`; }
   if (f === 'garra') return `<section class="cgarra" style="--c:${col[1]}"><div class="cab"><h1>${col[0]}</h1><strong id="gpt"></strong></div><p id="gav"></p><div id="riel"><button data-d="-1" aria-label="Izquierda">${FLE}<span>Izquierda</span></button><button data-d="1" aria-label="Derecha">${FLE}<span>Derecha</span></button></div><button id="bajar" data-a="bajar" class="bt oro">Bajar</button></section>`;
   if (f === 'campana') { const v = F.vi?.includes(yo.id), t = v && F.tu === yo.id && F.et === 'juega', av = ahora() < gHasta && gAviso; if (!v) return mensaje('Quedaste fuera', av || 'Anima a los demás', img(me, 't')) + caras();
@@ -275,11 +283,11 @@ function fiestaVista(me) {
   if (f === 'pista') { if (F.et === 'lista') return mensaje(`Ronda ${F.n}`, `Llevas ${F.pts[yo.id]} de ${F.meta}`); const ya = F.et === 'ya', g = F.gan; return `<section class="cpista"><p class="${ya ? (g?.i === yo.id ? 'ok' : 'na') : ''}">${ya ? (g?.i === yo.id ? '¡Punto para ti!' : g ? `Ganó ${esc(J(g.i)?.n)}` : 'Se acabó el tiempo') : eBlo > ahora() ? 'Fallaste. Espera' : eYa > 0 ? 'Enviado' : 'Toca el correcto'}</p><div class="doce ${!ya && eBlo > ahora() ? 'esp' : ''}">${eOps.map((a) => `<button data-a="toca" data-v="${a}" class="${eMal.includes(a) ? 'x' : ''} ${ya && F.si.includes(a) ? 'si' : ''} ${ya && !F.si.includes(a) ? 'gris' : ''}" aria-label="${ANIMALES[a]}"><img src="p/${a}-m.webp" alt="" draggable="false"><span>${ANIMALES[a]}</span></button>`).join('')}</div></section>`; }
   const g = F.eqg ? F.eqg.includes(yo.id) : st.g === yo.id, lug = F.eq ? 1 + new Set(F.eq.filter((e) => e.n > (miEq()?.n ?? 0)).map((e) => e.c)).size + (g ? 0 : +(F.eq.find((e) => e.m.includes(F.eqg[0])).n === miEq()?.n)) : (F.orden || []).indexOf(yo.id) + 1; return mensaje(g ? '¡Ganaste!' : 'Perdiste', g ? '' : `Quedaste en lugar ${lug}`, img(me, g ? 'f' : 't'), g ? 'bien' : 'mal') + (jefe && !st.R ? `<footer>${btn('fin', 'Revancha', 'oro', 'rev')}${btn('fin', 'Menú', '', 'menu')}</footer>` : caras());
 }
-function garraViva() { const r = $('#riel'); if (!r || !st?.F) return; const k = enF(), lib = st.F.lib?.[k] && !pend.some((p) => p.k === 'baja'); $('#gpt').textContent = `${st.F.pts[yo.id]} de ${st.F.meta}`; $('#bajar').classList.toggle('no', !lib); const t = $('#gav'); t.textContent = ahora() < gHasta ? gAviso : lib ? 'Ponte justo encima y baja' : 'Agarrando…'; }
+function garraViva() { const r = $('#riel'); if (!r || st?.f !== 'garra' || !st.F) return; const k = enF(), lib = st.F.lib?.[k] && !pend.some((p) => p.k === 'baja'); $('#gpt').textContent = `${st.F.pts[yo.id]} de ${st.F.meta}`; $('#bajar').classList.toggle('no', !lib); const t = $('#gav'); t.textContent = ahora() < gHasta ? gAviso : lib ? 'Ponte justo encima y baja' : 'Agarrando…'; }
 const FLE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 14 26 50l36 36" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let gd = 0, ga = 0;
 /** Mientras se deja apretado un botón, la garra avanza hacia ese lado */
-function mueveGarra() { const n = ahora(), dt = Math.min(.1, (n - ga) / 1000); ga = n; if (!gd || st?.f !== 'garra') return; const x = Math.min(1, Math.max(0, gx + gd * dt * .62)); if (x === gx) return; gx = x; if (n - gt > 95) { gt = n; red?.enviar({ t: 'x', id: yo.id, x: +gx.toFixed(4) }); } }
+function mueveGarra() { const n = ahora(), dt = Math.min(.1, (n - ga) / 1000); ga = n; if (!gd || (st?.f !== 'garra' && st?.f !== 'torre')) return; const x = Math.min(1, Math.max(0, gx + gd * dt * .62)); if (x === gx) return; gx = x; if (n - gt > 95) { gt = n; red?.enviar({ t: 'x', id: yo.id, x: +gx.toFixed(4) }); } }
 setInterval(mueveGarra, 25);
 function paraGarra() { if (!gd) return; gd = 0; for (const b of document.querySelectorAll('#riel .ap')) b.classList.remove('ap'); red?.enviar({ t: 'x', id: yo.id, x: +gx.toFixed(4) }); }
 function dibuja() {
@@ -303,7 +311,8 @@ function toque(a, v, b) {
   if (a === 'editar') { edita = true; dibuja(); }
   if (a === 'zona' && env !== tn) { sel = +v; vibra(15); dibuja(); } if (a === 'ok') confirma();
   if (a === 'listo' || a === 'seguir') manda(a); if (a === 'jugar' || a === 'fin' || a === 'cuantos') manda(a, v); if (a === 'bots' && !b.disabled) { manda('bots', +v); vibra(15); dibuja(); } if (a === 'abre') { manda('abre', +v); dibuja(); scrollTo(0, 0); }
-  if (a === 'bajar' && !b.classList.contains('no')) { paraGarra(); manda('baja', { x: +gx.toFixed(4) }); vibra(40); garraViva(); }
+  if (a === 'bajar' && st?.f === 'torre' && !b.classList.contains('no')) { paraGarra(); manda('baja', { x: +gx.toFixed(4), n: toN }); vibra(40); dibuja(); }
+  else if (a === 'bajar' && !b.classList.contains('no')) { paraGarra(); manda('baja', { x: +gx.toFixed(4) }); vibra(40); garraViva(); }
   if (a === 'toca') elige(v);
   if (a === 'tira' && !b.classList.contains('no')) { manda('tira', { n: st.F.n }); vibra(25); dibuja(); }
   if (['sino', 'hvoto', 'sem', 'oler', 'busca', 'salta'].includes(a) && st?.F?.mo === 'casa' && !b.classList.contains('no')) {
