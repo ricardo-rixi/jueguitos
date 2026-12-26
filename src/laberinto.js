@@ -69,7 +69,7 @@ export class Carrera {
 }
 /** Un bot: sigue el camino a la meta, pero a veces se equivoca, se distrae con una caja y tarda en usar su poder */
 export class PilotoL {
-  constructor(car, i, tino = .62 + Math.random() * .16) { this.c = car; this.i = i; this.tino = tino; this.obj = null; this.ant = -1; this.esp = 1 + Math.random() * 2; this.vel = .58 + Math.random() * .2; this.vis = new Map(); }
+  constructor(car, i, tino = .52 + Math.random() * .16) { this.c = car; this.i = i; this.tino = tino; this.obj = null; this.ant = -1; this.esp = 1 + Math.random() * 2; this.vel = .5 + Math.random() * .18; this.vis = new Map(); }
   paso(dt) {
     const c = this.c, m = c.m, q = c.q[this.i]; if (!q || q.lug) return; const ce = c.celda(q); if (q.sal || q.hielo > 0 || q.cae > 0) { this.obj = null; return; }
     if (ce === m.meta) this.obj = m.meta; const lej = this.obj !== null && this.obj !== ce && ![0, 1, 2, 3].some((d) => m.libre(ce, d) && m.va(ce, d) === this.obj);

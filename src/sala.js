@@ -22,7 +22,7 @@ export class Sala {
     });
   }
   /** e: { cara, plato, migas, marca, triste } para el asiento k */
-  pon(k, e) { const q = this.q[k]; if (!q) return; if (q.m && q.m.exp !== e.cara) q.m.cara(e.cara); q.ga.visible = e.plato; q.mi.visible = e.migas; q.an.visible = e.marca; q.gris = e.triste; q.salta = e.salta; }
+  pon(k, e) { const q = this.q[k]; if (!q) return; if (q.m && q.m.exp !== e.cara) q.m.cara(e.cara); q.ga.parent.visible = e.plato; q.mi.visible = e.migas; q.an.visible = e.marca; q.gris = e.triste; q.salta = e.salta; }
   noche(si, ya) { this.meta = si ? 1 : 0; if (ya) this.n = this.meta; }
   /** Dónde cae en la pantalla (0 a 100) la cabeza o los pies del asiento k */
   lugar(k, alto) { const q = this.q[k], v = V(q.x, alto ? q.al + .55 : .1, q.z + (alto ? 0 : 1.25)).project(this.cam); return [(v.x + 1) * 50, (1 - v.y) * 50]; }
