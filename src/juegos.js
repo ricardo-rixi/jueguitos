@@ -11,6 +11,7 @@ export const JUEGOS = [
   { id: 'bolas', n: 'Bolas locas', im: 'h/1f535.webp', c: '#5330ca', min: 1 },
   { id: 'canasta', n: 'Canasta brava', im: 'h/1f3c0.webp', c: '#d9621a', min: 1 },
   { id: 'noche', n: 'Banderas de noche', im: 'h/1f526.webp', c: '#1c1f5e', min: 1 },
+  { id: 'paint', n: 'Paintball rebotón', im: 'h/1f52b.webp', c: '#e2620a', min: 1 },
   { id: 'cuad', n: 'Cuadritos locos', im: 'h/1f7e6.webp', c: '#7a34e0', min: 1 },
   { id: 'luz', n: 'Luz roja, luz verde', im: 'h/1f6a6.webp', c: '#1a8f46', min: 1 },
   { id: 'gorra', n: 'Gorra caliente', im: 'h/1f9e2.webp', c: '#d8283c', min: 1 },
