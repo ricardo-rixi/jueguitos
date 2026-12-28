@@ -38,7 +38,7 @@ const lado = (id) => S.m && (S.m.a === id ? 'a' : S.m.b === id ? 'b' : null), ot
 
 /* ---------- red ---------- */
 function estado() {
-  const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(Object.keys(S.jug).filter((i) => J(i).bot)).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, w: j.w || 0, o: on(j) ? 1 : 0 }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
+  const m = S.m; return { v: 1, f: S.f, q: Math.max(0, S.lim - ahora()), seg: S.cfg.seg, tn: S.tn, js: vivos().concat(Object.keys(S.jug).filter((i) => J(i).bot)).map((i) => { const j = J(i); return { i, n: j.n, p: j.p, c: j.c, w: j.w || 0, o: on(j) ? 1 : 0, cj: j.caja || undefined }; }), h: anfitrion(), ack: S.ack, modo: S.modo, cfg: S.cfg,
     m: m && { a: m.a, b: m.b, t: m.turno, ga: goles(m, 'a'), gb: goles(m, 'b'), ti: m.tiros, k: m.r.a.length + m.r.b.length }, ls: Object.keys(S.listos), sel: Object.keys(S.sel), u: S.u, g: S.g, cola: S.cola, T: S.T && { r: S.T.rondas.map((r) => r.map((x) => [x.a, x.b, x.g])), n: S.nr }, instr: S.instr, camp: S.camp, pr: Object.keys(S.pron), F: S.F && publico(S.F), mj: S.mj ? 1 : 0, R: S.R && { t: S.R.t, k: S.R.k, id: S.R.id, pts: S.R.pts, g: S.R.g, x: S.R.x ? 1 : 0, op: S.R.op, ver: S.R.ver ?? 0, d: S.R.d, q: S.f === 'tabla' ? Object.fromEntries(Object.keys(S.R.pts).map((i) => [i, robables(S.R, i)])) : {} }, sac: S.sac };
 }
 let tEnv = 0; const avisa = () => { if (!tEnv) tEnv = setTimeout(() => { tEnv = 0; ultimo = ahora(); red?.enviar(estado()); }, 100); };
@@ -83,6 +83,7 @@ function accion(j, k, v) {
   else if (k === 'tira2' && S.f === 'esquiva') esqTira(j.id, v);
   else if (k === 'quien' && S.f === 'esquiva' && S.F.et === 'quien' && S.F.falt.includes(v)) S.F.quien = v;
   else if (k === 'robo' && S.f === 'tabla' && S.R && J(v)) { const R = S.R; if (roba(R, j.id, v)) { R.cola.push({ a: j.id, b: v }); cambio(); } }
+  else if (k === 'caja') abrioCaja(j, v);
   else if (k === 'cvo' && S.F?.et === 'vota' && (v === 'solo' || v === 'equi') && S.F.js.includes(j.id)) { S.F.vo[j.id] = v; son.tic(false); cambio(); }
   else if (k === 'gopa' && S.f === 'gorra' && S.F.et === 'juega' && v) S.F.C.pasa(j.id, +v.h);
   else if (k === 'abu' && S.f === 'abuela' && S.F.C && v) abuAccion(j.id, v);
@@ -155,10 +156,11 @@ async function torneo(l, r) {
   }
 }
 /** Cada juego ganado le pone algo nuevo al personaje */
-let tPre = 0; function premia(l) {
-  const g = [...new Set(l)].map(J).filter((j) => j && !j.bot && !j.fuera); if (g.length) S.gano = barajar(g)[0].id; for (const j of g) j.w = (j.w || 0) + 1; const n = g.filter((j) => j.w <= 6); if (!n.length) return; let d = $('#pre'); if (!d) { d = document.createElement('div'); d.id = 'pre'; document.body.append(d); }
-  clearTimeout(tPre); tPre = setTimeout(() => { d.innerHTML = n.map((j) => `<div><img src="${cara(j, 'alegre')}" alt=""><p><b>${esc(j.n)}</b> se ganó ${COSAS[j.w]}</p></div>`).join(''); tPre = setTimeout(() => { d.innerHTML = ''; }, 5500); }, 1300);
+let tPre = 0, nCaja = Math.floor(Math.random() * 1e6); function premia(l) {
+  const g = [...new Set(l)].map(J).filter((j) => j && !j.bot && !j.fuera); if (g.length) S.gano = barajar(g)[0].id; for (const j of g) { const o = COSAS.map((_, k) => k).slice(1).filter((k) => k !== j.w && !(j.ya || []).includes(k)); if (o.length < 4) j.ya = (j.ya || []).slice(-3); const w = barajar(o)[0]; j.ya = [...(j.ya || []), w]; j.caja = [++nCaja, w]; }
 }
+/** Ya abrió su cajita y escogió si se lo pone. Sale en la laptop */
+function abrioCaja(j, v) { const c = j.caja; if (!c || +v?.n !== c[0]) return; j.caja = null; if (v.si) j.w = c[1]; let d = $('#pre'); if (!d) { d = document.createElement('div'); d.id = 'pre'; document.body.append(d); } const x = document.createElement('div'); x.innerHTML = `<img src="${cara({ ...j, w: c[1] }, 'alegre')}" alt=""><p><b>${esc(j.n)}</b> se ganó ${COSAS[c[1]]}</p>`; d.append(x); while (d.children.length > 3) d.firstElementChild.remove(); setTimeout(() => x.remove(), 6000); son.bien(); if (v.si) for (const a of E?.actores || []) if (a.jid === j.id) a.viste?.(j.w); cambio(); }
 async function verFin(w, p, r) {
   if (!S.T) premia([w]);
   S.f = 'fin'; S.g = w; S.lim = 0; S.haySig = false; const jw = J(w), jp = J(p); E.letrero(`${pais(jw.c).n} gana`); E.vitrina([jw, jp], 0); E.actores[0].g.position.set(-1.7, 0, 5.4); E.actores[1].g.position.set(1.9, 0, 4.4); E.camara([-.6, 1.7, 13], [0, 1.9, 4.5], 0, 36); E.camara([.5, 2.0, 12.4], [0, 1.9, 4.5], 6, 36); E.humor = 1; E.lanzarConfeti({ x: 0, y: 0, z: 4 }, 1, [...pais(jw.c).c, '#ffc928', '#ffffff']); son.fanfarria(); son.gente(.5); son.musica('menu'); cambio(); await pausa(1200, r);

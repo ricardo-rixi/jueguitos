@@ -90,7 +90,7 @@ export class Estadio {
     for (const m of [this.k, this.p]) { m.g.scale.setScalar(ESC); this.s.add(m.g); this.actores.push(m); }
     this.reinicio();
   }
-  vitrina(lista, gana) { this.quitar(); lista.forEach((j, i) => { const m = new Muneco(j.p, pais(j.c), '10', { w: j.w }); m.g.scale.setScalar(ESC); const n = lista.length, x = (i - (n - 1) / 2) * Math.min(3.1, 11 / n); m.g.position.set(x, 0, gana === undefined ? 4.5 + Math.abs(x) * .1 : 5); m.g.rotation.y = -x * .07; if (gana === undefined) { m.clip(i % 2 ? 'idle' : 'menu', { desde: i * .4 }); m.cara(['alegre', 'guino', 'neutral'][i % 3]); } else { m.clip(i === gana ? 'fest' : 'triste'); m.cara(i === gana ? 'alegre' : 'triste'); } this.s.add(m.g); this.actores.push(m); }); this.b.visible = false; }
+  vitrina(lista, gana) { this.quitar(); lista.forEach((j, i) => { const m = new Muneco(j.p, pais(j.c), '10', { w: j.w }); m.g.scale.setScalar(ESC); m.jid = j.id; const n = lista.length, x = (i - (n - 1) / 2) * Math.min(3.1, 11 / n); m.g.position.set(x, 0, gana === undefined ? 4.5 + Math.abs(x) * .1 : 5); m.g.rotation.y = -x * .07; if (gana === undefined) { m.clip(i % 2 ? 'idle' : 'menu', { desde: i * .4 }); m.cara(['alegre', 'guino', 'neutral'][i % 3]); } else { m.clip(i === gana ? 'fest' : 'triste'); m.cara(i === gana ? 'alegre' : 'triste'); } this.s.add(m.g); this.actores.push(m); }); this.b.visible = false; }
   /** Podio de tres escalones. Devuelve dónde se para cada lugar: [primero, segundo, tercero] */
   podio(n = 3) {
     const L = [[0, 1.75, '#ffc928', '#12063a', 1], [-2.95, 1.15, '#e4e6f5', '#35187a', 2], [2.95, .7, '#ff8a3c', '#12063a', 3]], z = 4.2;

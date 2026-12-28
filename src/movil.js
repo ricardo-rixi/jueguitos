@@ -26,13 +26,15 @@ function recibe(d) {
   if (d.tn !== t0 || d.f !== f0) { if (d.f === 'turno' && d.tn !== tn) { tn = d.tn; sel = null; env = ''; prn = ''; if (ladoMio()) vibra(60); } if (d.f === 'res' && f0 !== 'res' && ladoMio()) vibra(gano() ? [70, 50, 70, 50, 160] : 350); if (d.f === 'fin' && f0 !== 'fin' && ladoMio()) vibra(d.g === yo.id ? [100, 60, 100, 60, 300] : 500); if (d.f !== 'sala') conf = null; }
   if (auto) { auto = false; if (mio() && yo.n) { dentro = true; edita = false; despierta(); saludo(); } }
   if (dentro && edita && d.f !== 'sala' && mio()) edita = false;
-  { const w = mio()?.w | 0; if (w > wA && wA >= 0) { regalo = Math.min(6, w); clearTimeout(tReg); tReg = setTimeout(() => { regalo = 0; dibuja(); }, 4200); vibra([50, 40, 50, 40, 160]); if (w > 6) regalo = 0; } wA = mio() ? w : -1; }
+  { const c = mio()?.cj; if (c && c[0] !== cjN && c[0] !== cjF) { cjN = c[0]; cjW = c[1]; cjT = 0; } else if (!c && cjN && !cjF) { cjN = 0; } }
   if (d.F) fiestaMsg(d);
   if (dentro && !edita) { const m = mio(); if (m) { vuelve = false; if (m.c !== yo.c && st.f === 'sala') { yo.c = m.c; guarda(); } entrado = true; } else if (entrado && d.sac?.includes(yo.id)) { entrado = false; dentro = false; edita = true; fuera = true; } }
   dibuja();
 }
 let gx = .5, gt = 0, gm = 0, gAviso = '', gHasta = 0, eN = 0, eT = 0, eBlo = 0, eMal = [], eYa = 0, eOps = [], cargadas = false, cN = -1, cE = '', cT = 0, cToco = 0, gBien = ''; const enF = () => (st?.F ? st.F.js.indexOf(yo.id) : -1);
-let wA = -1, regalo = 0, tReg = 0;
+/* cajita del que ganó: se toca varias veces, se abre y escoge si se lo pone */
+const CJT = 7; let cjN = 0, cjW = 0, cjT = 0, cjF = 0; const cjSale = () => cjN && cjN !== cjF && mio() && (st.f === 'podio' || st.f === 'sala' || st.f === 'fin' || st.f === 'campeon');
+const cajaHtml = () => (!cjSale() ? '' : cjT < CJT ? `<div class="rca"><h1>${cjT ? (cjT > CJT - 3 ? '¡Ya casi!' : '¡Sigue!') : '¡Ganaste una cajita!'}</h1><button data-a="caji" class="t${cjT}" aria-label="Abrir la cajita"><img src="h/1f381.webp" alt=""></button><p>Tócala muchas veces para abrirla</p></div>` : `<div class="rca"><h1>¡Te salió ${COSAS[cjW]}!</h1><img class="rco" src="${cara({ ...mio(), w: cjW }, 'alegre')}" alt=""><button data-a="cajp" data-v="1" class="bt oro">Ponérmelo</button><button data-a="cajp" data-v="0" class="bt">No ponérmelo</button></div>`);
 let entrado = false, fuera = false, auto = true;
 const ladoMio = () => (st?.m ? (st.m.a === yo.id ? 'a' : st.m.b === yo.id ? 'b' : null) : null), gano = () => (st.u?.gol ? st.u.t === yo.id : st.u?.d === yo.id);
 
@@ -422,7 +424,7 @@ function mueveGarra() { const n = ahora(), dt = Math.min(.1, (n - ga) / 1000); g
 setInterval(mueveGarra, 25);
 function paraGarra() { if (!gd) return; gd = 0; for (const b of document.querySelectorAll('#riel .ap')) b.classList.remove('ap'); red?.enviar({ t: 'x', id: yo.id, x: +gx.toFixed(4) }); }
 function dibuja() {
-  pinta($('#reg'), regalo && mio() ? `<div><img src="${cara({ ...mio(), w: regalo }, 'alegre')}" alt=""><h1>¡Te ganaste ${COSAS[regalo]}!</h1></div>` : '');
+  pinta($('#reg'), cajaHtml());
   const u = $('#ui'), hay = st && ahora() - visto < 7000; $('#red').hidden = !cod || hay; $('#red').textContent = st ? 'Se perdió la laptop. Buscándola…' : 'Buscando la laptop…';
   if (!cod) { pinta(u, `<section class="msj"><h1 class="logo">Jueguitos</h1><p>Escribe el código que sale en la laptop</p><input id="cod" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" aria-label="Código"></section><footer>${btn('cod', 'Entrar', 'oro')}</footer>`); return; }
   const jefe = st?.h === yo.id && dentro && !edita; $('#eng').hidden = !dentro || edita || !st; $('#panel').hidden = !panel;
@@ -442,6 +444,8 @@ function toque(a, v, b) {
   if (a === 'editar') { edita = true; dibuja(); }
   if (a === 'zona' && env !== tn) { sel = +v; vibra(15); dibuja(); } if (a === 'ok') confirma();
   if (a === 'listo' || a === 'seguir') manda(a); if (a === 'jugar' || a === 'fin' || a === 'cuantos') manda(a, v); if (a === 'bots' && !b.disabled) { manda('bots', +v); vibra(15); dibuja(); } if (a === 'abre') { manda('abre', +v); dibuja(); scrollTo(0, 0); }
+  if (a === 'caji') { cjT++; vibra(cjT >= CJT ? [60, 40, 60, 40, 200] : 20 + cjT * 8); return dibuja(); }
+  if (a === 'cajp') { cjF = cjN; manda('caja', { n: cjN, si: +v ? 1 : 0 }); vibra(40); return dibuja(); }
   if (a === 'cvo') { vMio = v; manda('cvo', v); vibra(20); return dibuja(); }
   if (a === 'goo' || a === 'gopa') return gorraToca(a, v);
   if (a === 'bajar' && st?.f === 'torre' && !b.classList.contains('no')) { paraGarra(); manda('baja', { x: +gx.toFixed(4), n: toN }); vibra(40); dibuja(); }
