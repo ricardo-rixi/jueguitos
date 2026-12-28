@@ -1,0 +1,48 @@
+// Carritos locos: carreras vistas desde arriba. El carro acelera solo, tú das vuelta y usas lo que te salga en las cajitas.
+export const CX = 14, CZ = 7.9, VUE = 5, AN = 1.5, RC = .52, VC = 6.6, PODC = ['turbo', 'escudo', 'aceite', 'golpe'], CARROS = ['bolido', 'monstruo', 'helados', 'tractor', 'formula', 'dona', 'zapato', 'camion']; const hip = Math.hypot, lim = (v, a, b) => Math.max(a, Math.min(b, v)), dang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), uno = (l) => l[Math.floor(Math.random() * l.length)];
+const PM = [[2.5, 5.9], [6.2, 5.9], [9.8, 5.7], [12, 4], [12.2, .8], [12, -2.8], [10.2, -5.3], [7.2, -5.6], [4.9, -3.8], [3.9, -1], [1.6, .9], [-1.2, .6], [-2.5, -1.8], [-4, -4.6], [-7, -5.9], [-10.4, -5.4], [-12.2, -2.8], [-12.2, .8], [-11.8, 4], [-9.4, 5.8], [-5.5, 5.9], [-1.5, 5.9]];
+const cat = (P, ce) => { const o = [], n = P.length, g = (k) => (ce ? P[(k + n) % n] : P[lim(k, 0, n - 1)]); for (let k = 0; k < (ce ? n : n - 1); k++) { const [a, b, c, d] = [g(k - 1), g(k), g(k + 1), g(k + 2)]; for (let j = 0; j < 12; j++) { const t = j / 12, f = (x) => .5 * (2 * b[x] + (c[x] - a[x]) * t + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * t * t + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * t * t * t); o.push([f(0), f(1)]); } } if (!ce) o.push(P[n - 1]); return o; };
+const camino = (P, w, ce) => { const p = cat(P, ce), s = [0]; const m = p.length; for (let k = 1; k <= (ce ? m : m - 1); k++) s.push(s[k - 1] + hip(p[k % m][0] - p[k - 1][0], p[k % m][1] - p[k - 1][1])); return { p, s, w, ce, L: s[s.length - 1] }; };
+export const PISTA = camino(PM, AN, true); const L = PISTA.L;
+const cerca = (c, x, z) => { let b = null; const m = c.p.length; for (let k = 0; k < c.s.length - 1; k++) { const [ax, az] = c.p[k], [bx, bz] = c.p[(k + 1) % m], dx = bx - ax, dz = bz - az, t = lim(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), qx = ax + dx * t, qz = az + dz * t, d = hip(x - qx, z - qz); if (!b || d < b.d) b = { d, x: qx, z: qz, s: c.s[k] + (c.s[k + 1] - c.s[k]) * t, a: Math.atan2(dz, dx) }; } return b; };
+export const enPista = (u, l = 0) => { u = ((u % L) + L) % L; let k = PISTA.s.findIndex((x) => x > u) - 1; const m = PISTA.p.length, a = PISTA.p[k], b = PISTA.p[(k + 1) % m], t = (u - PISTA.s[k]) / (PISTA.s[k + 1] - PISTA.s[k]), an = Math.atan2(b[1] - a[1], b[0] - a[0]); return { x: a[0] + (b[0] - a[0]) * t - Math.sin(an) * l, z: a[1] + (b[1] - a[1]) * t + Math.cos(an) * l, a: an }; };
+const ata = (P, w) => { const c = camino(P, w, false); c.u1 = cerca(PISTA, ...P[0]).s; c.u2 = cerca(PISTA, ...P[P.length - 1]).s; return c; };
+/** Atajos: el de arriba tiene una reja que abre y cierra, el otro es un camino angosto */
+export const ATA = [ata([[7.4, -5.7], [4, -6.3], [0, -6.4], [-3.4, -6.3], [-6.6, -5.9]], .8), ata([[-10.9, -5], [-9, -2.6], [-7.8, .4], [-7.9, 3.2], [-8.2, 5.7]], .72)]; export const REJA = { x: .4, z: -6.4 }, reja = (t) => t % 7 < 3.4;
+export const RAMPA = [enPista(L * .115, .55), enPista(L * .72, -.5), enPista(L * .93, .5)], CAJAS = [.2, .48, .82].flatMap((f) => [-.85, 0, .85].map((l) => enPista(L * f, l)));
+export class Carrera {
+  constructor(js) {
+    this.js = js; this.t = 0; this.ev = []; this.meta = []; this.ace = []; this.nid = 0; this.caj = CAJAS.map((c, k) => ({ id: k, x: c.x, z: c.z, t: 0 })); this.q = {};
+    [...js].sort(() => Math.random() - .5).forEach((i, k) => { const u = -1.3 - Math.floor(k / 2) * 1.5 - (k % 2) * .6, o = enPista(u, k % 2 ? .7 : -.7); this.q[i] = { i, k: js.indexOf(i), x: o.x, z: o.z, a: o.a, v: 0, g: 0, kx: 0, kz: 0, u: ((u % L) + L) % L, to: u, vu: 0, air: 0, turbo: 0, escudo: 0, gira: 0, pod: null, fin: 0, lug: k + 1, ch: 0, at: 0 }; });
+  }
+  gira(i, g) { const q = this.q[i]; if (q && Number.isFinite(g)) q.g = lim(g, -1, 1); }
+  usa(i) {
+    const q = this.q[i], p = q?.pod; if (!p || q.fin || q.gira > 0) return; q.pod = null; this.ev.push({ t: 'usa', i, p }); if (p === 'turbo') q.turbo = 1.7; else if (p === 'escudo') q.escudo = 7; else if (p === 'aceite') for (const l of [-.35, .35]) this.ace.push({ id: ++this.nid, x: q.x - Math.cos(q.a) * 1.3 - Math.sin(q.a) * l, z: q.z - Math.sin(q.a) * 1.3 + Math.cos(q.a) * l, t: 14, d: i }); else for (const o of this.vivos) { const x = o.x - q.x, z = o.z - q.z, d = hip(x, z) || .1; if (o === q || d > 3.4) continue; if (this.cubre(o)) continue; o.kx += x / d * 9; o.kz += z / d * 9; o.gira = .7; this.ev.push({ t: 'golpe', i: o.i, x: i }); }
+  }
+  cubre(o) { if (!(o.escudo > 0)) return false; o.escudo = 0; this.ev.push({ t: 'salva', i: o.i }); return true; }
+  get vivos() { return this.js.map((i) => this.q[i]).filter((q) => !q.fin); }
+  /** En qué camino va y qué tan adentro */
+  donde(x, z) { let b = null; const m = cerca(PISTA, x, z); b = { ...m, h: m.d - AN, u: m.s }; for (const [k, c] of ATA.entries()) { const e = cerca(c, x, z); if (e.d - c.w < b.h) b = { ...e, h: e.d - c.w, u: c.u1 + ((c.u2 - c.u1 + L) % L) * e.s / c.L, at: k + 1 }; } return b; }
+  paso(dt) {
+    this.t += dt; for (const c of this.caj) c.t = Math.max(0, c.t - dt); this.ace = this.ace.filter((a) => (a.t -= dt) > 0); const Q = this.vivos, mx = Math.max(...Q.map((q) => q.to));
+    for (const q of Q) {
+      for (const k of ['turbo', 'escudo', 'air', 'gira', 'ch']) q[k] = Math.max(0, q[k] - dt); let d = this.donde(q.x, q.z); const atr = lim((mx - q.to) / 40, 0, 1), vm = VC * (1 + atr * .13) * (q.turbo > 0 ? 1.55 : 1) * (q.air > 0 ? 1.12 : 1); if (q.gira > 0) q.v *= Math.exp(-dt * 3); else q.v += (vm - q.v) * Math.min(1, dt * (q.turbo > 0 ? 6 : 1.8)); const e = dang(d.a, q.a); if (!(q.air > 0) && !(q.gira > 0)) q.a += (q.g * 3.3 * lim(q.v / 3, .5, 1) + lim(e, -.9, .9) * (Math.abs(q.g) < .15 ? .95 : .5)) * dt; q.kx *= Math.exp(-dt * 4); q.kz *= Math.exp(-dt * 4); q.x += (Math.cos(q.a) * q.v + q.kx) * dt; q.z += (Math.sin(q.a) * q.v + q.kz) * dt; d = this.donde(q.x, q.z);
+      if (d.h > -RC * .8) { const s = d.h + RC * .8, nx = (q.x - d.x) / (d.d || 1), nz = (q.z - d.z) / (d.d || 1), vn = Math.cos(q.a) * nx + Math.sin(q.a) * nz; q.x -= nx * s; q.z -= nz * s; if (vn > 0) { if (vn > .5 && q.v > 4 && !(q.ch > 0)) { q.ch = .6; this.ev.push({ t: 'pared', i: q.i, x: q.x + nx * .4, z: q.z + nz * .4 }); } q.v *= 1 - vn * dt * 4.5; q.a += lim(dang(d.a, q.a), -1, 1) * dt * 5; } }
+      if (hip(q.x - REJA.x, q.z - REJA.z) < 1.1 && !reja(this.t) && q.x > REJA.x && !(q.air > 0)) { q.x = Math.max(q.x, REJA.x + .75); q.v = Math.min(q.v, .4); }
+      let du = d.u - q.u; du -= Math.round(du / L) * L; q.u = d.u; q.to += du; q.at = d.at || 0; const vu = Math.floor(Math.max(0, q.to) / L); if (vu > q.vu) { q.vu = vu; if (vu >= VUE) { q.fin = this.t; this.meta.push(q.i); this.ev.push({ t: 'meta', i: q.i, n: this.meta.length }); } else this.ev.push({ t: 'vuelta', i: q.i, n: vu + 1 }); }
+      if (q.air > 0) continue; const r = RAMPA.find((o) => hip(o.x - q.x, o.z - q.z) < .8 && Math.cos(o.a - q.a) > .3); if (r) { q.air = .85; q.v = Math.max(q.v, VC * 1.3); this.ev.push({ t: 'brinca', i: q.i }); } const c = this.caj.find((o) => !(o.t > 0) && hip(o.x - q.x, o.z - q.z) < .85); if (c) { c.t = 4.5; if (!q.pod) { q.pod = q.lug > this.js.length / 2 && Math.random() < .5 ? 'turbo' : uno(PODC); this.ev.push({ t: 'caja', i: q.i, p: q.pod }); } } const k = this.ace.findIndex((o) => hip(o.x - q.x, o.z - q.z) < .7 && (o.d !== q.i || o.t < 12.5)); if (k >= 0 && !(q.gira > 0)) { const o = this.ace.splice(k, 1)[0]; if (!this.cubre(q)) { q.gira = 1; this.ev.push({ t: 'aceite', i: q.i, x: o.d }); } }
+    }
+    for (let a = 0; a < Q.length; a++) for (let c = a + 1; c < Q.length; c++) { const p = Q[a], q = Q[c], x = q.x - p.x, z = q.z - p.z, d = hip(x, z) || .01; if (d >= RC * 2 || p.air > 0 !== q.air > 0) continue; const nx = x / d, nz = z / d, s = (RC * 2 - d) / 2; p.x -= nx * s; p.z -= nz * s; q.x += nx * s; q.z += nz * s; const v = (Math.cos(p.a) * p.v - Math.cos(q.a) * q.v) * nx + (Math.sin(p.a) * p.v - Math.sin(q.a) * q.v) * nz; if (v > .6) { const fp = p.turbo > 0 ? 1.7 : 1, fq = q.turbo > 0 ? 1.7 : 1, j = 1.5 + v * .8; if (!(p.escudo > 0)) { p.kx -= nx * j * fq; p.kz -= nz * j * fq; } if (!(q.escudo > 0)) { q.kx += nx * j * fp; q.kz += nz * j * fp; } if (!(p.ch > 0)) { p.ch = q.ch = .5; this.ev.push({ t: 'choca', i: p.i, x: q.i, px: (p.x + q.x) / 2, pz: (p.z + q.z) / 2, f: Math.min(1, v / 6) }); } } }
+    this.orden.forEach((i, k) => { this.q[i].lug = k + 1; });
+  }
+  get orden() { return [...this.js].sort((a, b) => { const p = this.q[a], q = this.q[b]; return (p.fin || 1e9) - (q.fin || 1e9) || q.to - p.to; }); }
+}
+/** Bot. Mira un punto más adelante, a veces toma atajos, a veces se abre de más */
+export class PilotoK {
+  constructor(c, i) { this.c = c; this.i = i; this.t = 0; this.l = 0; this.at = 0; this.b = 1.8 + Math.random() * .8; this.pu = 1 + Math.random() * 2; }
+  paso(dt) {
+    const c = this.c, q = c.q[this.i]; if (q.fin) return; if (q.pod) { if ((this.pu -= dt) < 0) { this.pu = 1.2 + Math.random() * 3; c.usa(this.i); } } if ((this.t -= dt) < 0) { this.t = .5 + Math.random() * 1.1; this.l = (Math.random() * 2 - 1) * .95; this.er = (Math.random() * 2 - 1) * .3; }
+    let p = enPista(q.u + this.b, this.l); ATA.forEach((a, k) => { const du = ((q.u - a.u1 + L * 1.5) % L) - L / 2; if (Math.abs(du) < .5 && !this.vio) { this.vio = 1; this.at = (k ? Math.random() < .35 : reja(c.t + .8) && Math.random() < .5) ? k + 1 : 0; } if (du > 1 && du < 2) this.vio = 0; }); if (this.at) { const a = ATA[this.at - 1], e = cerca(a, q.x, q.z); if (e.s > a.L - 1.2 || e.d > 2.6) this.at = 0; else { let k = a.s.findIndex((s) => s > e.s + 1.3); if (k < 0) k = a.p.length - 1; p = { x: a.p[k][0], z: a.p[k][1] }; } }
+    const g = dang(Math.atan2(p.z - q.z, p.x - q.x), q.a); c.gira(this.i, lim(g * 1.7 + (this.er || 0), -1, 1));
+  }
+}
