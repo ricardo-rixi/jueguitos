@@ -35,6 +35,7 @@ Minijuegos para la tele. La computadora muestra el juego y cada celular es un co
 - **El rey de la bengala**: una sola luz de bengala; te la quitan con solo tocarte y gana quien la traiga más segundos. Cajitas y cohetes que caen. La música `s/beng.mp3` es original.
 - **Bolitas en el pastel**: jalas y sueltas en el celular, todos salen volando juntos y el pastel se desmorona. La música `s/bolit.mp3` es original.
 - **Carritos locos**: carreras de 5 vueltas; cada quien escoge su carro y el celular es el volante. La música `s/carr.mp3` es original.
+- **¡Se hunde el barco!**: juego en equipo; tapan hoyos, sacan agua, cuidan el timón y le disparan al pulpo. La música `s/barco.mp3` es original.
 - **Escondidas a oscuras**: uno busca con linterna y los demás hacen tareas para que se acabe el tiempo. Hay túneles y el celular late cuando está cerca. La música `s/osc.mp3` es original.
 - **¡Esquiva!** (listo): con la cámara de la laptop, tu personaje en 3D copia tus movimientos y le avientan pasteles, tomates y rodillos. Los demás atacan desde su celular. Uno a la vez, 45 segundos y 3 vidas. Reglas en `src/esquiva.js`, escena en `src/arena.js`. El video no sale de la laptop.
 - **Rey de los Jueguitos** (listo): torneo de 3, 5 o todos los juegos, al azar y sin repetir. Después de cada juego sale la tabla de posiciones y gana quien gane más juegos. Si hay empate se juega uno extra. Entre juegos cada quien puede robar un juego ganado (una vez por torneo) y más o menos 1 de cada 3 rondas vale doble (`src/poderes.js`). La lista de juegos está en `src/juegos.js`.

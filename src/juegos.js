@@ -14,6 +14,7 @@ export const JUEGOS = [
   { id: 'beng', n: 'El rey de la bengala', im: 'h/1f387.webp', c: '#d11f6f', min: 1 },
   { id: 'bolit', n: 'Bolitas en el pastel', im: 'h/1f382.webp', c: '#e0337f', min: 1 },
   { id: 'carr', n: 'Carritos locos', im: 'k/0.webp', c: '#1f7fe0', min: 1 },
+  { id: 'barco', n: '¡Se hunde el barco!', im: 'h/1f6a2.webp', c: '#b3122a', min: 1 },
   { id: 'osc', n: 'Escondidas a oscuras', im: 'h/1f50e.webp', c: '#2f2a80', min: 1 },
   { id: 'monst', n: 'No despiertes al monstruo', im: 'h/1f92b.webp', c: '#6b2fc4', min: 1 },
   { id: 'paint', n: 'Paintball rebotón', im: 'h/1f52b.webp', c: '#e2620a', min: 1 },
