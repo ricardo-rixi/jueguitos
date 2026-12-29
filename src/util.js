@@ -6,7 +6,7 @@ const conW = (j) => (j?.w > 0 ? `#w${j.w}` : '');
 export const img = (j, pose = 'a') => `i/${j.p}-${j.c}-${pose}.webp${conW(j)}`;
 /** Retrato: recibe al jugador (sale con lo que ha ganado) o solo el nombre del personaje */
 export const cara = (j, e) => `i/c-${typeof j === 'string' ? j : j?.p || 'leon'}-${e}.webp${conW(j)}`;
-export const COSAS = ['', 'un gorro de fiesta', 'unos lentes', 'un gorro de chef', 'un sombrero de copa', 'un sombrero charro', 'una corona', 'un gorro de mago', 'un casco vikingo', 'un sombrero pirata', 'una corona de flores', 'una gorra con hélice', 'una diadema 2027'];
+export const COSAS = ['', 'un gorro de fiesta', 'unos lentes', 'un gorro de chef', 'un sombrero de copa', 'un sombrero charro', 'una corona', 'un gorro de mago', 'un casco vikingo', 'un sombrero pirata', 'una corona de flores', 'una gorra con hélice', 'una diadema 2027', 'el gorro de nieve', 'el gorro de volcán', 'la nube con arcoíris'];
 // Las imágenes que terminan en #w3 se arman aquí: el personaje un poco más chico y encima la capa de lo que trae puesto
 const VEST = {}, baja = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 function viste(u) {
