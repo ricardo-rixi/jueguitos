@@ -18,6 +18,7 @@ export const JUEGOS = [
   { id: 'cuyes', n: 'Tómbola de cuyes', im: 'k/cuy0.webp', c: '#c2286e', min: 1 },
   { id: 'pose', n: 'Copia la pose', im: 'h/1f57a.webp', c: '#0a8f86', min: 1 },
   { id: 'cuerda', n: 'La cuerda', im: 'h/1f9d7.webp', c: '#7a2fd0', min: 1 },
+  { id: 'cuento', n: '¡Puro cuento!', im: 'h/1f925.webp', c: '#d9571a', min: 1 },
   { id: 'osc', n: 'Escondidas a oscuras', im: 'h/1f50e.webp', c: '#2f2a80', min: 1 },
   { id: 'monst', n: 'No despiertes al monstruo', im: 'h/1f92b.webp', c: '#6b2fc4', min: 1 },
   { id: 'paint', n: 'Paintball rebotón', im: 'h/1f52b.webp', c: '#e2620a', min: 1 },
