@@ -2,6 +2,15 @@
 import { TRAVESURAS } from './abuela.js';
 export const EN = ['en el lavadero', 'en la cocina', 'en el comedor', 'en la sala', 'en el baño', 'en la recámara', 'en la costura', 'en el ático'], MA = { lodo: 'lodo', cupcakes: 'betún', tarro: 'migajas', mermelada: 'mermelada', papel: 'papel', almohadas: 'plumas', costura: 'hilos', pintura: 'pintura' };
 const SIN = [['lavadero', 'lavanderia', 'lavado'], ['cocina'], ['comedor'], ['sala'], ['bano', 'wc'], ['recamara', 'cuarto', 'habitacion', 'dormitorio'], ['costura', 'costurero'], ['atico', 'desvan']];
+/** La ruedita: {p} y {q} son personas, {c} es un cuarto */
+export const RUEDA = [
+  { n: 'Acusar', c: '#d42a4a', d: '#ad1d39', l: ['Fue {p}', 'Vi a {p} {c}', 'Vi a {p} haciéndolo', '{p} andaba con manchas', '{p} embarró a {q}', 'Sospecho de {p}'] },
+  { n: 'Defender', c: '#17944a', d: '#0f7438', l: ['Yo no fui', 'Yo estaba {c}', 'Yo estaba con {p} {c}', 'Me embarraron', '{p} es inocente', '¿Me creen?'] },
+  { n: 'Preguntar', c: '#2468e0', d: '#1a4fb0', l: ['¿Quién fue?', '¿Dónde estabas, {p}?', '¿Dónde estaban todos?', '¿Fue {p}?', '¿Alguien vio algo?', '¿Por qué yo?'] },
+  { n: 'Ponerse de acuerdo', c: '#c95a00', d: '#a14700', l: ['Voten por {p}', 'No voten por nadie', 'Síganme', 'Sigan a {p}'] },
+];
+/** Caritas con tu personaje: gesto, lo que dice y cómo se llama */
+export const CARITAS = { risa: ['alegre', '¡Ja ja!', 'Risa'], enojo: ['enojado', '¡Grrr!', 'Enojo'], sorpresa: ['neutral', '¡¿Qué?!', 'Sorpresa'], sospecha: ['guino', 'Mmm…', 'Sospecha'], triste: ['triste', 'Snif', 'Triste'] };
 const uno = (l) => l[Math.floor(Math.random() * l.length)], rev = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export const llano = (s) => ` ${String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9? ]/g, ' ').replace(/([a-z])\1{2,}/g, '$1').replace(/\?+/g, ' ? ').replace(/ (q|k|ke) /g, ' que ').replace(/ (xq|pq|porq) /g, ' por que ').replace(/ +/g, ' ').trim()} `;
 /** Cuántas letras cambian, para perdonar faltas */
@@ -47,7 +56,9 @@ export class Platica {
   }
   /** Una persona escribió algo */
   escribe(i, txt) { txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!txt || !this.C.vive(i) || this.t - (this.ult[i] ?? -9) < .6) return false; this.ult[i] = this.t; this.di(i, txt, entiende(txt, i, this.gente()), 0); return true; }
-  di(i, txt, act, h) { this.li.push({ i, x: txt, t: this.t }); if (this.li.length > 40) this.li.shift(); this.nuevo++; this.calla = 0; this.oyen(i, act, h); }
+  /** Una persona mandó una carita. A veces un bot contesta con otra */
+  carita(i, e) { if (!CARITAS[e] || !this.C.vive(i) || this.t - (this.ult[i] ?? -9) < .6) return false; this.ult[i] = this.t; this.di(i, '', { k: 'dicho' }, 9, e); const l = this.bo.filter((b) => b !== i && this.C.vive(b)); if (l.length && Math.random() < .6) { this.cola.push({ i: uno(l), t: this.t + 1 + Math.random() * 1.3, txt: '', act: { k: 'dicho' }, h: 9, e: uno({ risa: ['risa', 'sospecha'], enojo: ['sorpresa', 'enojo'], sorpresa: ['sorpresa', 'risa'], sospecha: ['sorpresa', 'enojo'], triste: ['triste'] }[e]) }); this.cola.sort((a, b) => a.t - b.t); } return true; }
+  di(i, txt, act, h, e) { this.li.push({ i, x: txt, t: this.t, e }); if (e) { if (this.li.length > 40) this.li.shift(); this.nuevo++; this.calla = 0; return; } if (this.li.length > 40) this.li.shift(); this.nuevo++; this.calla = 0; this.oyen(i, act, h); }
   /** Lo que cambia en la cabeza de cada bot, y quién contesta */
   oyen(i, a, h) {
     const C = this.C, hum = C.gente.includes(i), sos = (b, x) => C.ia[b].sos[x] || 0, su = (b, x, n) => { if (b !== x) C.ia[b].sos[x] = Math.max(-60, Math.min(120, sos(b, x) + n)); }, cr = (b) => Math.max(.15, 1 - Math.max(0, sos(b, i)) / 80), oy = this.bo.filter((b) => b !== i && C.vive(b)), re = {}; const rep = a.x && this.ac[`${i}${a.k}${a.x}${a.p || ''}`]; if (a.x) this.ac[`${i}${a.k}${a.x}${a.p || ''}`] = 1;
@@ -75,7 +86,7 @@ export class Platica {
   opino(b, d, h) { const x = this.mas(b); if (x && this.C.vive(x)) this.acusa(b, x, d, h); else this.va(b, d, this.u(['No sé, no vi a nadie', 'Todavía no sospecho de nadie', 'Ni idea, ¿tú de quién sospechas?']), undefined, h); }
   /** Regresa true cuando hay algo nuevo que mostrar */
   paso(dt) {
-    this.t += dt; this.calla += dt; const n = this.nuevo; while (this.cola.length && this.cola[0].t <= this.t) { const q = this.cola.shift(); if (this.C.vive(q.i)) { this.di(q.i, q.txt, q.act, q.h); break; } }
+    this.t += dt; this.calla += dt; const n = this.nuevo; while (this.cola.length && this.cola[0].t <= this.t) { const q = this.cola.shift(); if (this.C.vive(q.i)) { this.di(q.i, q.txt, q.act, q.h, q.e); break; } }
     if (!this.cola.length && this.calla > 7) { const l = this.C.humanos().filter((i) => !this.preg.has(i) && this.ult[i] === undefined), b = this.bo.length && uno(this.bo); this.calla = 0; if (b && l.length) { const x = uno(l); this.preg.add(x); this.di(b, this.u([`¿Y tú, ${this.nom(x)}, dónde estabas?`, `${this.nom(x)}, no has dicho nada. ¿Dónde andabas?`]), { k: 'dicho' }, 9); } } return this.nuevo !== n;
   }
 }
