@@ -21,6 +21,7 @@ export const JUEGOS = [
   { id: 'cuento', n: '¡Puro cuento!', im: 'h/1f925.webp', c: '#d9571a', min: 1 },
   { id: 'uvas', n: 'La uva podrida', im: 'h/1f347.webp', c: '#4f9a2a', min: 1 },
   { id: 'nave', n: 'Nave en apuros', im: 'h/1f680.webp', c: '#d42a2a', min: 1 },
+  { id: 'lava', n: 'El piso es lava', im: 'h/1f30b.webp', c: '#e2420a', min: 1 },
   { id: 'osc', n: 'Escondidas a oscuras', im: 'h/1f50e.webp', c: '#2f2a80', min: 1 },
   { id: 'monst', n: 'No despiertes al monstruo', im: 'h/1f92b.webp', c: '#6b2fc4', min: 1 },
   { id: 'paint', n: 'Paintball rebotón', im: 'h/1f52b.webp', c: '#e2620a', min: 1 },
